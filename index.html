@@ -413,13 +413,30 @@ function progress(){return`<h2>Groei</h2>${strength()}<details class="card"><sum
 let lsub='voeding';
 const lijfView=()=>`<h2>Progressie</h2><div class="seg">${[['voeding','Voeding'],['lichaam','Lichaam']].map(([k,l])=>`<button class="${lsub===k?'on':''}" data-lsub="${k}">${l}</button>`).join('')}</div><div style="height:10px"></div>${lsub==='voeding'?eten()+foodView():weightView()+`<div class="card"><h3>Spiermassa: ${last('m')||'–'} kg</h3><input id="bw" hidden><label for="bm">Nieuwe meting (kg)</label><input id="bm" inputmode="decimal"><button class="pri" data-a="body" style="margin-top:8px">Bewaar</button>${chart('m')}</div>`}`;
 const MAC=[['k','Calorieën','kcal','kcal'],['p','Eiwit','g','protein'],['c','Koolhydraten','g','carbs'],['v','Vet','g','fat']];
+let oudOpen=false;
+document.addEventListener('toggle',e=>{if(e.target.id==='oud')oudOpen=e.target.open},true);
+function mealRows(day,d){const meals=d.meals||[],rest={};for(const[k]of MAC)rest[k]=(d[k]||0)-meals.reduce((t,m)=>t+m[k],0);
+const line=(name,m,btn)=>`<div class="row between" style="margin-top:10px;gap:8px"><div style="min-width:0;flex:1;overflow-wrap:anywhere"><b>${name}</b><div class="mut">${m.k} kcal · ${m.p} g eiwit · ${m.c} g kh · ${m.v} g vet</div></div>${btn}</div>`;
+return meals.map(m=>line((m.t?m.t+' · ':'')+esc(m.n),m,`<button class="small" data-maal="${day}|${m.id}" aria-label="${esc(m.n)} verwijderen">✕</button>`)).join('')+(MAC.some(([k])=>rest[k]>0)?line('Eerder ingevoerd zonder naam',rest,''):'')}
+function mealLog(){const F=S.food||{},now=F[today()],old=Object.keys(F).filter(k=>k<today()).sort().reverse().slice(0,30);
+const day=k=>new Date(k+'T12:00').toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'});
+return`<div class="card"><h3>Vandaag op het menu</h3>${now?mealRows(today(),now):'<div class="mut">Nog niets toegevoegd.</div>'}</div>${old.length?`<details class="card" id="oud" ${oudOpen?'open':''}><summary><b>Vorige dagen</b></summary>${old.map(k=>`<h3 style="margin-top:16px">${day(k)}</h3><div class="mut">Totaal ${F[k].k||0} kcal · ${F[k].p||0} g eiwit</div>${mealRows(k,F[k])}`).join('')}</details>`:''}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-maal]');if(!b)return;const[day,id]=b.dataset.maal.split('|'),d=S.food?.[day],m=d?.meals?.find(x=>x.id===+id);if(!m)return;
+if(b.textContent!=='Wissen?'){b.textContent='Wissen?';return}
+for(const[k]of MAC)d[k]=Math.max(0,(d[k]||0)-m[k]);d.meals=d.meals.filter(x=>x!==m);if(!d.meals.length&&!MAC.some(([k])=>d[k]))delete S.food[day];save();const y=scrollY;render();scrollTo(0,y)});
 function eten(){const p=P(),w=last('w'),d=(S.food||{})[today()]||{};const t=w&&p.height&&p.age>=18?nutrition({w,h:p.height,age:p.age,gender:p.gender,goal:p.goal,days:S.plan.filter(Boolean).length}):null;if(!t)return'';
 const ok=d.p>=t.protein&&d.k>=t.kcal*.9&&d.k<=t.kcal*1.1;
 return`<div class="card${ok?' win':''}"><h3>${ok?'✅ Voedingsdoel behaald!':'Vandaag gegeten'}</h3>${MAC.map(([k,l,u,n])=>`<div class="row between" style="margin-top:10px"><span>${l}</span><b>${d[k]||0} / ${t[n]} ${u}</b></div><div class="bar"><i style="width:${Math.min(100,(d[k]||0)/t[n]*100)}%"></i></div>`).join('')}</div>
-<div class="card"><h3>Maaltijd toevoegen</h3><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px">${MAC.map(([k,l,u])=>`<div><label for="f${k}">${l} (${u})</label><input id="f${k}" inputmode="numeric"></div>`).join('')}</div><button class="pri" data-eet="1">Tel erbij</button> <button class="small" data-eet="0">Wis vandaag</button></div>`}
+<div class="card"><h3>Maaltijd toevoegen</h3><label for="fnaam">Naam van je maaltijd</label><input id="fnaam" maxlength="60" placeholder="bv. Havermout met banaan"><div id="ffout" class="mut" role="alert"></div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px">${MAC.map(([k,l,u])=>`<div><label for="f${k}">${l} (${u})</label><input id="f${k}" inputmode="numeric"></div>`).join('')}</div><button class="pri" data-eet="1">Tel erbij</button> <button class="small" data-eet="0">Wis vandaag</button></div>
+${mealLog()}`}
 document.addEventListener('click',e=>{const l=e.target.closest('[data-lsub]'),f=e.target.closest('[data-eet]'),x=e.target.closest('[data-own]');
 if(l){lsub=l.dataset.lsub;render()}
-if(f){S.food=S.food||{};if(f.dataset.eet==='0')delete S.food[today()];else{const d=S.food[today()]||{};for(const[k]of MAC)d[k]=(d[k]||0)+Math.max(0,Math.round(num(document.getElementById('f'+k).value)||0));S.food[today()]=d}save();const y=scrollY;render();scrollTo(0,y)}
+if(f){S.food=S.food||{};
+if(f.dataset.eet==='0'){if(f.textContent!=='Zeker? Tik nog eens'){f.textContent='Zeker? Tik nog eens';return}delete S.food[today()]}
+else{const n=document.getElementById('fnaam').value.trim().slice(0,60);if(!n){document.getElementById('ffout').textContent='Geef je maaltijd eerst een naam.';return}
+const m={id:Date.now(),n,t:new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})},d=S.food[today()]||{};
+for(const[k]of MAC){m[k]=Math.max(0,Math.round(num(document.getElementById('f'+k).value)||0));d[k]=(d[k]||0)+m[k]}(d.meals=d.meals||[]).push(m);S.food[today()]=d}
+save();const y=scrollY;render();scrollTo(0,y)}
 if(x&&draft){const name=document.getElementById('own').value.trim().replace(/[<>&"]/g,'').slice(0,40);if(!name)return;let o=EX.find(q=>q.name.toLowerCase()===name.toLowerCase());if(!o){o={id:'own'+Date.now(),name,side:false};EX.push(o);(S.custom=S.custom||[]).push(o)}draft.items.push(it(o.id,3,10,0));commit();save();const y=scrollY;render();scrollTo(0,y)}});
 function jingle(){try{const c=jingle.c=jingle.c||new(window.AudioContext||window.webkitAudioContext)();c.resume();
 const out=c.createDynamicsCompressor();out.connect(c.destination);const t0=c.currentTime+.05,B=60/180;
