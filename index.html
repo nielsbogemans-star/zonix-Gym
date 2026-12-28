@@ -131,6 +131,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?n:0};
+const numNL=v=>{const t=String(v).trim();return num(/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)?t.replace(/\./g,''):t)};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>iso(new Date());
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
@@ -143,6 +144,9 @@ const ex=id=>EX.find(e=>e.id===id);
 const it=(e,s,r,w)=>({e,s,r,w});
 const mk=(id,name,rest,list)=>({id,name,rest:120,items:list.split(' ').map(x=>{const[e,s,r,u]=x.split(':');return{...it(e,+s,+r,0),u:+u||0}})});
 const split=()=>[mk('d1','Dag 1 · Push',90,'incbb:3:8:1 pecdeck:3:12:1 flatm:3:8 rope:3:12 vbar:2:12 ohv:3:12 cablat:3:15'),mk('d2','Dag 2 · Pull',90,'latsm:3:8:1 rowv:3:8:1 pullover:3:12 preacher:3:10:1 hamrope:3:12 btb:3:12'),mk('d3','Dag 3 · Legs',120,'legext:3:12:1 hack:3:8:1 calf:3:15'),mk('d4','Dag 4 · Arms & delts',60,'rope:3:12:1 vbar:3:12 ohv:3:12 preacher:3:10:1 dbcurl:3:10 cablecurl:3:12 cablat:3:15 ohsmith:2:10'),mk('d5','Dag 5 · Upper body',90,'incsmith:3:8:1 pecdeck:3:12:1 latwide:3:10:1 seated:3:10:1 pullover:3:12 rear:3:15')];
+const zohraSplit=()=>split().map((w,i)=>({...w,id:'z'+(i+1),name:w.name.replace(/^Dag \d+ · /,'Zohra · ')}));
+function addZohra(s){if(!s.zohra){s.workouts.push(...zohraSplit().filter(z=>!s.workouts.some(x=>x.id===z.id)));s.zohra=true}return s}
+const isZ=id=>/^z[1-5]$/.test(id);
 const PLAN=['d1','d2','d3','d4','d5','',''];
 const YARO=[{"id":"y1","name":"Yaro · Push","rest":120,"items":[{"e":"incdb45","s":2,"r":6,"w":0,"u":0,"range":"6–10","rir":"2/1"},{"e":"pecdeck","s":3,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1/0"},{"e":"preacherm","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"platechest","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/0"},{"e":"shpm","s":2,"r":6,"w":0,"u":0,"range":"6–10","rir":"2/0"},{"e":"sidelying","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"inccurl","s":2,"r":10,"w":0,"u":0,"range":"10–15","rir":"2/1"},{"e":"kneelcrunch","s":3,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1/1"}]},{"id":"y2","name":"Yaro · Pull","rest":120,"items":[{"e":"ropesapd","s":3,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1/0"},{"e":"csrow","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"ohlat","s":2,"r":6,"w":0,"u":0,"range":"6–12","rir":"2/1"},{"e":"hilorow","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"saoh","s":2,"r":10,"w":0,"u":0,"range":"10–12","rir":"2/1"},{"e":"rope","s":2,"r":10,"w":0,"u":0,"range":"10–12","rir":"2/0"},{"e":"revcurl","s":2,"r":10,"w":0,"u":0,"range":"10–12","rir":"2/0"},{"e":"rearm","s":2,"r":10,"w":0,"u":0,"range":"10–12","rir":"2/1"},{"e":"jm","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/0"}]},{"id":"y3","name":"Yaro · Legs","rest":120,"items":[{"e":"legext","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"rdl","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"legcurlz","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"press","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"calf","s":2,"r":10,"w":0,"u":0,"range":"10–15","rir":"2/1"},{"e":"abduct","s":2,"r":10,"w":0,"u":0,"range":"10–15","rir":"2/1"},{"e":"cablecrunch","s":2,"r":10,"w":0,"u":0,"range":"10–15","rir":"2/1"}]}];
 const mikeSplit=()=>[mk('m1','Mike · Push',120,'incbb:3:8:1 cablefly:3:12:1 flatdb:3:8 rope:3:12 vbar:2:12 ohv:3:12 cablat:3:15'),mk('m2','Mike · Pull',120,'latsm:3:8:1 rowv:3:8:1 pullover:3:12 sapreacher:3:10:1 hamrope:3:12 btb:3:12'),mk('m3','Mike · Legs',120,'legext:3:12:1 hack:3:8:1 calf:3:15')];
@@ -154,11 +158,11 @@ const restFor=(w,e)=>/^y[1-5]$/.test(w.id)&&COMPOUND.includes(e)&&Number(w.rest)
 function migrate(s){if(s.profile?.goal==='Afvallen')s.profile.goal='Afvallen / spier behouden';if(s.adjGoal==='Afvallen')s.adjGoal='Afvallen / spier behouden';
 if(s.v===4){s.v=5;const d=split()[1],k=s.workouts.findIndex(w=>w.id==='d2');k<0?s.workouts.push(d):s.workouts[k]=d;
 s.log=s.log.filter(l=>!(l.vol===4200&&(l.kcal===350||l.kcal===320)));
-if(s.demo){const ex_=['80.4,33.8','79.9,34','79.6,34.1','78.8,34.4','78.5,34.6','78.1,34.7','77.6,35'];s.body=s.body.filter(b=>!ex_.includes(b.w+','+b.m));s.days={};s.demo=false}}if(s.v===2){s.v=3;const d=split()[0],k=s.workouts.findIndex(w=>w.id==='d1');k<0?s.workouts.unshift(d):s.workouts[k]=d}if(s.v===3){s.v=4;s.workouts.forEach(w=>w.rest=120)}if(s.v===5){s.v=6;for(const d of split().slice(2,4)){const k=s.workouts.findIndex(w=>w.id===d.id);if(k<0)s.workouts.push(d);else{for(const i of d.items){const o=s.workouts[k].items.find(x=>x.e===i.e);if(o){i.w=o.w;i.uw=o.uw||0}}s.workouts[k]=d}}}if(s.v===6){s.v=7;const d=split()[4],k=s.workouts.findIndex(w=>w.id==='d5');if(k<0)s.workouts.push(d);else{for(const i of d.items){const o=s.workouts[k].items.find(x=>x.e===i.e);if(o){i.w=o.w;i.uw=o.uw||0}}s.workouts[k]=d}}if(s.v!==7){s.v=7;s.workouts=split();s.plan=[...PLAN];s.goals.week=5}return addYaro(s)}
+if(s.demo){const ex_=['80.4,33.8','79.9,34','79.6,34.1','78.8,34.4','78.5,34.6','78.1,34.7','77.6,35'];s.body=s.body.filter(b=>!ex_.includes(b.w+','+b.m));s.days={};s.demo=false}}if(s.v===2){s.v=3;const d=split()[0],k=s.workouts.findIndex(w=>w.id==='d1');k<0?s.workouts.unshift(d):s.workouts[k]=d}if(s.v===3){s.v=4;s.workouts.forEach(w=>w.rest=120)}if(s.v===5){s.v=6;for(const d of split().slice(2,4)){const k=s.workouts.findIndex(w=>w.id===d.id);if(k<0)s.workouts.push(d);else{for(const i of d.items){const o=s.workouts[k].items.find(x=>x.e===i.e);if(o){i.w=o.w;i.uw=o.uw||0}}s.workouts[k]=d}}}if(s.v===6){s.v=7;const d=split()[4],k=s.workouts.findIndex(w=>w.id==='d5');if(k<0)s.workouts.push(d);else{for(const i of d.items){const o=s.workouts[k].items.find(x=>x.e===i.e);if(o){i.w=o.w;i.uw=o.uw||0}}s.workouts[k]=d}}if(s.v!==7){s.v=7;s.workouts=split();s.plan=[...PLAN];s.goals.week=5}return addZohra(addYaro(s))}
 
 const GOALS=['Lean bulken','Bulken','Spieren opbouwen','Sterker worden','Afvallen / spier behouden','Fitter worden'];
 const LEVELS=['Beginner','Gevorderd'];
-const GENDERS=['Man','Vrouw','Anders','Zeg ik liever niet'];
+const GENDERS=['Man','Vrouw'];
 let ob={},noteNew='',pmsg='';
 const P=()=>S.profile||(S.profile={done:false,age:'',gender:'',height:'',goal:'',level:'',photo:''});
 const notes=()=>S.notes||(S.notes=[]);
@@ -167,7 +171,7 @@ function fields(v){const sel=(k,l,o)=>`<div><label for="f_${k}">${l}</label><sel
 const inp=(k,l,m,c='')=>`<div class="${c}"><label for="f_${k}">${l}</label><input id="f_${k}" data-f="${k}" inputmode="${m}" maxlength="30" value="${esc(v[k]??'')}"></div>`;
 return`<div class="fields">${inp('name','Voornaam','text','wide')}${inp('age','Leeftijd','numeric')}${sel('gender','Geslacht',GENDERS)}${inp('height','Lengte (cm)','numeric')}${inp('weight','Gewicht (kg)','decimal')}${sel('level','Niveau',LEVELS)}<div class="wide"><label for="f_goal">Mijn doel</label><select id="f_goal" data-f="goal"><option value="">Kies</option>${GOALS.map(x=>`<option ${v.goal===x?'selected':''}>${x}</option>`).join('')}</select></div></div>`}
 function saveProfile(v){const n=String(v.name||'').trim(),a=Math.round(num(v.age)),l=Math.round(num(v.height));
-if(!n||!v.gender||!v.goal||!v.level)return'Vul alle velden in.';
+if(!n||!GENDERS.includes(v.gender)||!v.goal||!v.level)return'Vul alle velden in.';
 if(a<10||a>100)return'Vul een leeftijd tussen 10 en 100 in.';
 if(l<100||l>250)return'Vul je lengte in centimeter in, bv. 175.';
 const kg=num(v.weight);if(kg<25||kg>350)return'Vul je gewicht in kilogram in, bv. 72,5.';
@@ -184,7 +188,8 @@ return`<div class="card"><label for="pw">Je gewicht vandaag (kg)</label><input i
 ${a.length?`<div class="card grad"><div class="mut">Verschil sinds je eerste weging</div><h2 style="margin:4px 0">${f(end.w-a[0].w)} kg</h2></div><div class="card"><h3>Grafiek</h3>${chart('w')}</div><div class="card"><h3>Per week</h3>${a.map((b,i)=>`<div class="row between" style="margin-top:8px"><span class="grow">${nl(b.d)}</span><b>${b.w} kg</b><span class="mut" style="width:52px">${i?f(b.w-a[i-1].w):'start'}</span><button class="small" data-a="delbody" data-v="${b.d}">Wis</button></div>`).reverse().join('')}</div>`:''}`}
 /* naam, achtergrond, kaart, lijn, accent, verloop-einde */
 const THEMES={lime:['Rood','#0b0a0b','#1a181a','#332e31','#ff4d57','#a3121f'],mint:['Mint','#101012','#1c1c20','#303036','#8ff5d8','#cbc4ff'],oceaan:['Oceaan','#0a1220','#132033','#27405f','#7fd4ff','#9db4ff'],zonsondergang:['Zonsondergang','#1a100e','#2a1b18','#4a302a','#ffb26b','#ff8fb1'],roze:['Roze','#190f17','#291a26','#492f43','#ff9ed2','#d9b3ff'],bos:['Bos','#0d150f','#18241a','#2e4532','#b4ee7a','#6fe0b0'],grijs:['Zwart-wit','#000000','#121212','#2e2e2e','#ffffff','#bdbdbd'],kerst:['Kerst','#0b1a14','#14261e','#2c4a3b','#ffd97a','#ffb3a7']};
-const themeId=()=>'lime';
+const zohraOpen=()=>P().done&&tab==='wo'&&(session&&inSession?isZ(session.id):draft?isZ(draft.id):!!openMaps.zohra);
+const themeId=()=>zohraOpen()?'roze':'lime';
 function applyTheme(){const id=themeId(),[,bg,card,line,acc,end]=THEMES[id],b=document.body;for(const[k,v]of Object.entries({bg,card,line,acc,grad:`linear-gradient(120deg,${acc},${end})`}))b.style.setProperty('--'+k,v);b.style.background=bg;b.style.setProperty('--acc2',end);b.dataset.bg=bgId();b.classList.toggle('feest',id==='kerst');const[,img,size]=BGS[bgId()];b.style.setProperty('--pat',img);b.style.setProperty('--pats',size)}
 const C=p=>`color-mix(in srgb,var(--acc) ${p}%,transparent)`;
 /* naam, patroon, tegelgrootte */
@@ -237,16 +242,36 @@ const creaBox=()=>`<label class="card row" style="font-size:16px;color:var(--fg)
 function creaView(){let n=0;for(let i=took(today())?0:1;took(ago(i));i++)n++;
 return`<h2>Creatine reminder</h2>${creaBox()}<div class="card grad"><div class="mut">Dagen op rij</div><h2 style="margin:4px 0">${n}</h2></div><div class="card"><h3>Laatste 7 dagen</h3>${[0,1,2,3,4,5,6].map(i=>`<div class="row between" style="margin-top:8px"><span>${nl(ago(i))}</span><span>${took(ago(i))?'✓ genomen':'–'}</span></div>`).join('')}</div>`}
 document.addEventListener('change',e=>{if(e.target.dataset.crea===undefined)return;const s=new Set(S.creatine||[]);e.target.checked?s.add(today()):s.delete(today());S.creatine=[...s].sort().slice(-400);save();render()});
-function seed(){return addYaro({v:7,name:'',goals:{week:5,weight:75,muscle:36},workouts:split(),plan:[...PLAN],log:[],body:[]})}
+function seed(){return addZohra(addYaro({v:7,name:'',goals:{week:5,weight:75,muscle:36},workouts:split(),plan:[...PLAN],log:[],body:[]}))}
 let S=seed(),tab='work',inSession=false,later=0,session=null,draft=null,ref=null,canSave=false,touched=false,pick='',group='Borst',helpId=null;
 try{const l=JSON.parse(localStorage.getItem('ijzerclub'));if(l&&l.goals)S=migrate(l)}catch(e){}
 
 let chain=Promise.resolve(),saveNr=0;
+function loadCustom(){for(const o of S.custom||[])if(!ex(o.id))EX.push(o)}
+/* per onderdeel bijhouden wat op dit toestel veranderde, zodat alleen dat de accountgegevens overschrijft */
+const LIJSTEN={log:'id',workouts:'id',notes:'id',body:'d',custom:'id'},VELDEN=['plan','goals','profile','name','adj','adjGoal','adjDate','theme','bg','rankKg','sent','uid','shared'];
+function plat(s){const m=new Map();for(const[n,k]of Object.entries(LIJSTEN))for(const x of s[n]||[])m.set(n+'|'+(x[k]??JSON.stringify(x)),JSON.stringify(x));
+for(const[d,v]of Object.entries(s.food||{}))m.set('food|'+d,JSON.stringify(v));for(const d of s.creatine||[])m.set('creatine|'+d,'1');
+for(const v of VELDEN)if(s[v]!==undefined&&s[v]!==''&&!(v==='profile'&&!s[v].done))m.set('veld|'+v,JSON.stringify(s[v]));
+m.set('volgorde|workouts',JSON.stringify((s.workouts||[]).map(w=>w.id)));return m}
+let base=plat(S),dirty=new Set();
+try{const d=localStorage.getItem('zonix-dirty');if(d)dirty=new Set(JSON.parse(d));else if(localStorage.getItem('zonix-open')==='1')dirty=new Set([...base.keys()].filter(k=>/^(log|notes|body|food|creatine)\|/.test(k)))}catch(e){}
+function mark(){const nu=plat(S);for(const k of new Set([...base.keys(),...nu.keys()]))if(base.get(k)!==nu.get(k))dirty.add(k);base=nu;try{localStorage.setItem('zonix-dirty',JSON.stringify([...dirty]))}catch(e){}}
+function samenvoegen(data){const hier=plat(S);let volgorde=null;
+for(const key of dirty){const i=key.indexOf('|'),n=key.slice(0,i),id=key.slice(i+1),v=hier.get(key);
+if(LIJSTEN[n]){const a=data[n]||(data[n]=[]),j=a.findIndex(x=>String(x[LIJSTEN[n]]??JSON.stringify(x))===id);
+if(v===undefined){if(j>=0)a.splice(j,1)}else if(j>=0)a[j]=JSON.parse(v);else n==='notes'?a.unshift(JSON.parse(v)):a.push(JSON.parse(v))}
+else if(n==='food'){data.food=data.food||{};if(v===undefined)delete data.food[id];else data.food[id]=JSON.parse(v)}
+else if(n==='creatine'){const c=new Set(data.creatine||[]);v===undefined?c.delete(id):c.add(id);data.creatine=[...c].sort()}
+else if(n==='veld'){if(v!==undefined)data[id]=JSON.parse(v)}
+else volgorde=S.workouts.map(w=>w.id)}
+if(volgorde){const p=w=>{const i=volgorde.indexOf(w.id);return i<0?volgorde.length:i};data.workouts.sort((a,b)=>p(a)-p(b))}
+for(const n of['log','body'])(data[n]||[]).sort((a,b)=>a.d.localeCompare(b.d)||(a.id||0)-(b.id||0));return data}
 /* wijzigingen die de vorige keer niet online raakten, worden bij het laden samengevoegd */
 try{touched=localStorage.getItem('zonix-open')==='1'}catch(e){}
-function save(){touched=true;const nr=++saveNr;try{localStorage.setItem('zonix-open','1')}catch(e){}const copy=JSON.parse(JSON.stringify(S));
+function save(){touched=true;const nr=++saveNr;mark();try{localStorage.setItem('zonix-open','1')}catch(e){}const copy=JSON.parse(JSON.stringify(S));
 try{localStorage.setItem('ijzerclub',JSON.stringify(copy))}catch(e){}
-if(ref&&canSave)chain=chain.then(()=>store(copy)).then(()=>{$('#status').textContent='';if(nr===saveNr)try{localStorage.removeItem('zonix-open')}catch(e){}},()=>$('#status').textContent='Opslaan in je account lukte niet. Je wijziging staat alleen op dit toestel.')}
+if(ref&&canSave)chain=chain.then(()=>store(copy)).then(()=>{$('#status').textContent='';if(nr===saveNr){dirty.clear();try{localStorage.removeItem('zonix-open');localStorage.removeItem('zonix-dirty')}catch(e){}}},()=>$('#status').textContent='Opslaan in je account lukte niet. Je wijziging staat alleen op dit toestel.')}
 let saved={};
 async function store(c){const months={};for(const l of c.log)(months[l.d.slice(0,7)]=months[l.d.slice(0,7)]||[]).push(l);
 for(const m of new Set([...Object.keys(saved),...Object.keys(months)])){const items=months[m]||[],j=JSON.stringify(items);if(saved[m]!==j){await ref.collection('log').doc(m).set({items});saved[m]=j}}
@@ -260,7 +285,7 @@ const all=new Map((data.log||[]).map(l=>[l.id||JSON.stringify(l),l]));
 for(const d of months.docs){const items=JSON.parse(JSON.stringify(d.data().items||[]));saved[d.id]=JSON.stringify(items);for(const l of items)all.set(l.id||JSON.stringify(l),l)}
 data.log=[...all.values()].sort((a,b)=>a.d.localeCompare(b.d)||(a.id||0)-(b.id||0));
 const mine={profile:S.profile,notes:S.notes,creatine:S.creatine};
-if(touched){if(S.theme)data.theme=S.theme;if(S.bg)data.bg=S.bg;const ids=new Set(data.log.map(l=>l.id));data.log.push(...S.log.filter(l=>!ids.has(l.id)));if(S.notes){const have=new Set((data.notes||[]).map(n=>n.id));data.notes=[...S.notes.filter(n=>!have.has(n.id)),...(data.notes||[])]}if(S.creatine)data.creatine=[...new Set([...(data.creatine||[]),...S.creatine])].sort();const days=new Set((data.body||[]).map(b=>b.d));data.body=[...(data.body||[]),...S.body.filter(b=>!days.has(b.d))].sort((a,b)=>a.d.localeCompare(b.d))}S=migrate(data);S.profile=data.profile||mine.profile;S.notes=data.notes||mine.notes;S.creatine=data.creatine||mine.creatine;canSave=true;if(P().done)fill();if(touched)save();else try{localStorage.setItem('ijzerclub',JSON.stringify(S))}catch(e){}if(!session&&!draft)render()}
+S=samenvoegen(migrate(data));S.profile=S.profile||mine.profile;S.notes=S.notes||mine.notes;S.creatine=S.creatine||mine.creatine;loadCustom();base=plat(S);canSave=true;if(P().done)fill();if(touched)save();else try{localStorage.setItem('ijzerclub',JSON.stringify(S))}catch(e){}if(!session&&!draft)render()}
 else if(!snap.metadata?.fromCache){canSave=true;if(touched)save()}
 }catch(e){console.error(e);$('#status').textContent='Je account is nu niet bereikbaar. Gegevens blijven op dit toestel. Foutcode: '+String(e?.code||e?.name||'onbekend')+(e?.message?' ('+String(e.message).slice(0,160)+')':'')}}
 
@@ -318,16 +343,27 @@ function shareText(){const u=ups();return u.length?`${S.name} pakte ${u.slice(0,
 const weekCard=()=>{if(new Date().getDay()!==0)return'';const w=weekLogs(),u=ups();return`<div class="card win"><h3>📅 Jouw week</h3><div class="row between"><span>Trainingen</span><b>${w.length}</b></div><div class="row between"><span>Totaal getild</span><b>${Math.round(w.reduce((t,l)=>t+(l.vol||0),0)).toLocaleString('nl-BE')} kg</b></div><div class="row between"><span>Zwaarder gepakt</span><b>${u.length}</b></div>${u.map(x=>`<div class="mut">🏆 ${esc(x.name)}: +${x.kg.toLocaleString('nl-BE')} kg</div>`).join('')}</div>`};
 const nf=n=>n.toLocaleString('nl-BE');
 const weekStats=()=>{const w=weekLogs();return{v:Math.round(w.reduce((t,l)=>t+(l.vol||0),0)),m:Math.max(0,...w.flatMap(l=>Object.values(l.sets||{}).flat().map(s=>Number(s.w)||0)))}};
-const rankCard=()=>`<div class="card"><h3>🥇 Weekklassement · top 10</h3>${!S.rankKg?'<div class="mut">Wie deze week het meeste volume tilt, wint. Doe je mee, dan worden je naam, weekvolume en zwaarste gewicht gedeeld.</div><button class="pri" data-soc="join" style="margin-top:8px">Ik doe mee</button>':`${(rank||[]).slice(0,10).map((r,i)=>`<div class="row between" style="margin-top:10px;flex-wrap:nowrap"><span style="min-width:0;overflow-wrap:anywhere">${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(r.name)}<div class="mut">Zwaarste: ${nf(r.m)} kg</div></span><b style="white-space:nowrap">${nf(r.v)} kg</b></div>`).join('')||`<div class="mut">${rank?'Nog niemand heeft deze week iets getild.':'Laden…'}</div>`}<button class="small" data-soc="leave" style="margin-top:10px">Stop met meedoen</button>`}<div class="mut" role="alert">${rankMsg}</div></div>`;
-async function syncRank(force){if(!S.rankKg||!CHAT_URL||(!force&&Date.now()-rankAt<30000))return;rankAt=Date.now();
-try{if(!S.uid){S.uid=Math.random().toString(36).slice(2,10);save()}const w=weekStart(),s=weekStats(),mine=`§v|${w}|${S.uid}|${s.v}|${s.m}`;
+const myG=()=>P().gender==='Man'?'M':P().gender==='Vrouw'?'V':'';
+function rankCard(){const head='<div class="card"><h3>🥇 Weekklassement · top 10</h3>',foot=`<div class="mut" role="alert">${rankMsg}</div></div>`;
+if(!myG())return head+'<div class="mut">Kies eerst Man of Vrouw bij Profiel en tik op Bewaar profiel. Dan kun je meedoen.</div>'+foot;
+if(!S.rankKg)return head+'<div class="mut">Wie deze week het meeste volume tilt, wint. Doe je mee, dan worden je naam, geslacht, weekvolume en zwaarste gewicht gedeeld.</div><button class="pri" data-soc="join" style="margin-top:8px">Ik doe mee</button>'+foot;
+const t=myG(),list=(rank||[]).filter(r=>r.g===t).slice(0,10);
+return head+`<div class="mut">${t==='M'?'Mannen':'Vrouwen'}</div>`+(list.map((r,i)=>`<div class="row between" style="margin-top:10px;flex-wrap:nowrap"><span style="min-width:0;overflow-wrap:anywhere">${['🥇','🥈','🥉'][i]||i+1+'.'} ${esc(r.name)}<div class="mut">Zwaarste: ${nf(r.m)} kg</div></span><b style="white-space:nowrap">${nf(r.v)} kg</b></div>`).join('')||`<div class="mut" style="margin-top:10px">${rank?'Nog niemand heeft hier deze week iets getild.':'Laden…'}</div>`)+'<button class="small" data-soc="leave" style="margin-top:10px">Stop met meedoen</button>'+foot}
+function joinParty(){const o=document.createElement('button');o.setAttribute('aria-label','Sluiten');o.style.cssText='position:fixed;inset:0;z-index:50;border:0;border-radius:0;width:100%;background:#000d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden';
+o.innerHTML='<span style="font-size:96px;line-height:1">🏆</span><b style="font-size:28px">Je doet mee!</b><span>Til ze deze week 💪</span>';document.body.append(o);
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!calm){o.firstChild.animate([{transform:'scale(0) rotate(-40deg)'},{transform:'scale(1.3) rotate(12deg)',offset:.6},{transform:'scale(1) rotate(0)'}],{duration:800,easing:'ease-out'});
+for(let i=0;i<40;i++){const c=document.createElement('i');c.style.cssText=`position:absolute;top:-20px;left:${Math.random()*100}%;width:8px;height:14px;background:${['#ff4d57','#ffd97a','#8ff5d8','#cbc4ff'][i%4]}`;o.append(c);c.animate([{transform:'translateY(0) rotate(0)'},{transform:`translateY(110vh) rotate(${Math.random()*900}deg)`}],{duration:1600+Math.random()*1200,delay:Math.random()*500,fill:'forwards'})}}
+o.onclick=()=>o.remove();setTimeout(()=>o.remove(),3200)}
+async function syncRank(force){if(!S.rankKg||!myG()||!CHAT_URL||(!force&&Date.now()-rankAt<30000))return;rankAt=Date.now();
+try{if(!S.uid){S.uid=Math.random().toString(36).slice(2,10);save()}const w=weekStart(),s=weekStats(),mine=`§v|${w}|${S.uid}|${s.v}|${s.m}|${myG()}`;
 if(S.sent!==mine+S.name){await cPost(mine);S.sent=mine+S.name;save()}
 const rows=await(await cApi(`?select=name,text&text=like.${encodeURIComponent('§v|'+w+'|')}*&order=id.desc&limit=1000`)).json(),seen=new Map();
-for(const r of rows){const[,,id,v,m]=r.text.split('|');if(!seen.has(id))seen.set(id,{name:r.name,v:Math.min(1e6,Math.round(+v)||0),m:Math.min(500,Math.max(0,+m||0))})}
+for(const r of rows){const[,,id,v,m,g]=r.text.split('|');if(!seen.has(id))seen.set(id,{g,name:r.name,v:Math.min(1e6,Math.round(+v)||0),m:Math.min(500,Math.max(0,+m||0))})}
 rank=[...seen.values()].filter(r=>r.v>0).sort((a,b)=>b.v-a.v||b.m-a.m);rankMsg=''}catch(e){rankMsg='Klassement niet bereikbaar (code '+(typeof e==='number'?e:'geen verbinding')+'). Tik om opnieuw te proberen.';rankAt=0}
 if(tab==='work'&&P().done){const y=scrollY;render();scrollTo(0,y)}}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-soc]');if(!b){setTimeout(()=>{if(tab==='work'&&P().done)syncRank()},100);return}const a=b.dataset.soc,again=()=>{const y=scrollY;render();scrollTo(0,y)};
-if(a==='join'){S.rankKg=true;S.sent='';save();again();syncRank(true)}
+if(a==='join'){S.rankKg=true;S.sent='';joinParty();save();again();syncRank(true)}
 if(a==='leave'){try{await cPost(`§v|${weekStart()}|${S.uid}|-1|0`);S.rankKg=false;S.sent='';rank=null;save()}catch(x){rankMsg='Stoppen mislukt, probeer opnieuw.'}again()}
 if(a==='share'){b.disabled=true;const l=S.log.filter(l=>l.d===today()).pop();try{await cPost(shareText());S.shared=l.id;shareMsg='';save()}catch(x){shareMsg='Delen mislukt, probeer opnieuw.'}again()}});
 setTimeout(()=>{if(P().done)syncRank(true)},800);
@@ -347,9 +383,12 @@ let mapOpen=false;
 const wCards=a=>`<div class="scroll">${a.map(w=>`<div class="card grad"><div><h3>${esc(w.name)}</h3><div class="mut">${w.items.length} oefening${w.items.length===1?"":"en"} · ${[...new Set(w.items.map(i=>restFor(w,i.e)))].sort((a,b)=>a-b).join('/')} s rust</div></div><div class="row"><button class="small" data-a="start" data-v="${w.id}">Start</button><button class="small" data-a="edit" data-v="${w.id}">Bewerk</button>${a.length>1?`<button class="small" data-a="movew" data-v="${w.id}:-1" aria-label="${esc(w.name)} naar voren">‹</button><button class="small" data-a="movew" data-v="${w.id}:1" aria-label="${esc(w.name)} naar achteren">›</button>`:''}</div></div>`).join('')}</div>`;
 const openMaps={};
 function folders(){const folder=(k,t,a)=>a.length?`<details data-map="${k}" class="card" ${openMaps[k]?'open':''}><summary style="cursor:pointer;font-size:16px;font-weight:600"><svg class="db" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/></svg> ${t} <span class="mut">(${a.length})</span></summary><div style="margin-top:12px">${wCards(a)}</div></details>`:'';
-const niels=S.workouts.filter(w=>/^d[1-5]$/.test(w.id)),yaro=S.workouts.filter(w=>/^y[1-5]$/.test(w.id)),mike=S.workouts.filter(w=>/^m[1-4]$/.test(w.id)),rest=S.workouts.filter(w=>!niels.includes(w)&&!yaro.includes(w)&&!mike.includes(w));
-return folder('niels','Workout van Niels',niels)+folder('yaro','Workout van Yaro',yaro)+folder('mike','Workout van Mike',mike)+(rest.length?wCards(rest):'')}
-document.addEventListener('toggle',e=>{const k=e.target.dataset?.map;if(k)openMaps[k]=e.target.open},true);
+const niels=S.workouts.filter(w=>/^d[1-5]$/.test(w.id)),yaro=S.workouts.filter(w=>/^y[1-5]$/.test(w.id)),mike=S.workouts.filter(w=>/^m[1-4]$/.test(w.id)),zohra=S.workouts.filter(w=>isZ(w.id)),rest=S.workouts.filter(w=>!niels.includes(w)&&!yaro.includes(w)&&!mike.includes(w)&&!zohra.includes(w));
+return folder('niels','Workout van Niels',niels)+folder('yaro','Workout van Yaro',yaro)+folder('mike','Workout van Mike',mike)+folder('zohra','Workout van Zohra',zohra)+(rest.length?wCards(rest):'')}
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.map;if(!k)return;openMaps[k]=e.target.open;if(k==='zohra')applyTheme()},true);
+const DUMBBELL='<svg viewBox="0 0 24 24" aria-hidden="true" style="width:34px;height:34px;vertical-align:-7px;margin-left:6px;fill:none;stroke:#ff2d3d;stroke-width:2.6;stroke-linecap:round"><path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/></svg>';
+const vanMap=id=>/^(d[1-5]|y[1-5]|m[1-4]|z[1-5])$/.test(id);
+function succes(z){document.getElementById('bbi')?.remove();const o=document.createElement('div');o.id='bbi';o.setAttribute('role','status');o.className=z?'':'maat';o.innerHTML=z?'<b>succes bbi ❤️</b>':'<b>succes maatje vandaag!'+DUMBBELL+'</b>';o.onclick=()=>o.remove();document.body.append(o);setTimeout(()=>o.remove(),2800)}
 function workouts(){if(session&&inSession)return sessionView();if(draft)return builder();
 return(session?`<div class="card resume"><h3>Training bezig: ${esc(session.name)}</h3><button class="pri" data-a="resume">Ga verder</button></div>`:'')+todayView()+`<h2>Mijn workouts</h2>${folders()}
 <button data-a="new">+ Nieuwe workout</button>`+weekPlan()+warmup()}
@@ -408,7 +447,8 @@ return`<h2>Info per spiergroep</h2><div class="mut" style="margin-bottom:10px">B
 const clock=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=String(t%60).padStart(2,'0');return(h?h+':'+String(m).padStart(2,'0'):m)+':'+x};
 setInterval(()=>{const e=$('#dur');if(e&&session)e.textContent=clock(Date.now()-session.t)},1000);
 const hm=m=>m>=60?Math.floor(m/60)+' u '+String(m%60).padStart(2,'0')+' min':m+' min';
-function sessionView(){return`<button class="small back" data-a="back">‹ Terug</button><h2>${esc(session.name)}</h2><div class="mut">W is een opwarmset. Vink een set af en de rusttimer start vanzelf.</div>
+let bezig='';
+function sessionView(){return`<button class="small back" data-a="back">‹ Terug</button><h2>${esc(session.name)}</h2>${bezig?`<div class="tip" role="alert">${bezig}</div>`:''}<div class="mut">W is een opwarmset. Vink een set af en de rusttimer start vanzelf.</div>
 <div class="card row between" style="position:sticky;top:env(safe-area-inset-top,0px);z-index:4;margin-top:10px;padding:10px 16px"><span class="mut">Duur van je training</span><b id="dur" style="font-size:24px;font-variant-numeric:tabular-nums">${clock(Date.now()-session.t)}</b></div>
 ${session.items.map((i,n)=>`<div class="card"><div class="row between"><h3 class="grow">${ex(i.e).name}</h3><button class="small" data-a="help" data-v="${i.e}">${helpId===i.e?'Sluit':'Uitleg'}</button></div>${helpId===i.e?helpText(i.e):''}${i.goal?`<div class="mut">Doel: ${i.goal} · ${i.rest||session.rest} s rust</div>`:''}${prev(i.e,session.id||session.name)}${i.tip?`<div class="tip">📈 ${i.tip} Vul in wat je echt haalt.</div>`:''}<div class="setrow mut"><span>Set</span><span>kg</span><span>Herh.</span><span>Klaar</span></div>${i.sets.map((s,m)=>`<div class="setrow ${s.done?'done':''}"><b ${s.u?'class="warm"':''} title="${s.u?'Opwarmset':'Werkset'}">${s.u?'W':s.n??m+1}${s.side||''}</b><input aria-label="Gewicht set ${m+1}" data-s="w" data-n="${n}" data-m="${m}" inputmode="decimal" value="${s.w}"><input aria-label="Herhalingen set ${m+1}" data-s="r" data-n="${n}" data-m="${m}" inputmode="numeric" value="${s.r}"><button class="small ${s.done?liveClass(i.e,s,session.id||session.name)||'on':''}" data-a="set" data-v="${n}-${m}" aria-pressed="${s.done}">✓</button></div>`).join('')}</div>`).join('')}
 <div id="err" class="mut" role="alert"></div><div class="row"><button class="pri" data-a="finish">Training afronden</button><button data-a="stop">Training annuleren</button></div>`}
@@ -431,7 +471,7 @@ return`<div class="card"><div class="row between"><button class="small" data-a="
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='calprev')calOff--;if(a==='calnext')calOff++});
 function progress(){return`<h2>Groei</h2>${strength()}<details class="card"><summary><b>Bereken je 1RM</b><div class="mut">Het zwaarste gewicht dat je één keer kunt tillen</div></summary>${rmCard()}</details>`}
 let lsub='voeding';
-const lijfView=()=>`<h2>Progressie</h2><div class="seg">${[['voeding','Voeding'],['lichaam','Lichaam']].map(([k,l])=>`<button class="${lsub===k?'on':''}" data-lsub="${k}">${l}</button>`).join('')}</div><div style="height:10px"></div>${lsub==='voeding'?eten()+foodView():weightView()+`<div class="card"><h3>Spiermassa: ${last('m')||'–'} kg</h3><input id="bw" hidden><label for="bm">Nieuwe meting (kg)</label><input id="bm" inputmode="decimal"><button class="pri" data-a="body" style="margin-top:8px">Bewaar</button>${chart('m')}</div>`}`;
+const lijfView=()=>`<h2>Progressie</h2><div class="seg">${[['voeding','Voeding'],['lichaam','Lichaam']].map(([k,l])=>`<button class="${lsub===k?'on':''}" data-lsub="${k}">${l}</button>`).join('')}</div><div style="height:10px"></div>${lsub==='voeding'?eten()+foodView():weightView()+`<div class="card"><h3>Spiermassa: ${last('m')||'–'} kg</h3><input id="bw" hidden><label for="bm">Nieuwe meting (kg)</label><input id="bm" inputmode="decimal"><div id="merr" class="mut" role="alert"></div><button class="pri" data-a="body" style="margin-top:8px">Bewaar</button>${chart('m')}</div>`}`;
 const MAC=[['k','Calorieën','kcal','kcal'],['p','Eiwit','g','protein'],['c','Koolhydraten','g','carbs'],['v','Vet','g','fat']];
 let oudOpen=false;
 document.addEventListener('toggle',e=>{if(e.target.id==='oud')oudOpen=e.target.open},true);
@@ -455,21 +495,23 @@ if(f){S.food=S.food||{};
 if(f.dataset.eet==='0'){if(f.textContent!=='Zeker? Tik nog eens'){f.textContent='Zeker? Tik nog eens';return}delete S.food[today()]}
 else{const n=document.getElementById('fnaam').value.trim().slice(0,60);if(!n){document.getElementById('ffout').textContent='Geef je maaltijd eerst een naam.';return}
 const m={id:Date.now(),n,t:new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'})},d=S.food[today()]||{};
-for(const[k]of MAC){m[k]=Math.max(0,Math.round(num(document.getElementById('f'+k).value)||0));d[k]=(d[k]||0)+m[k]}(d.meals=d.meals||[]).push(m);S.food[today()]=d}
+for(const[k]of MAC){m[k]=Math.max(0,Math.round(numNL(document.getElementById('f'+k).value)));d[k]=(d[k]||0)+m[k]}(d.meals=d.meals||[]).push(m);S.food[today()]=d}
 save();const y=scrollY;render();scrollTo(0,y)}
 if(x&&draft){const name=document.getElementById('own').value.trim().replace(/[<>&"]/g,'').slice(0,40);if(!name)return;let o=EX.find(q=>q.name.toLowerCase()===name.toLowerCase());if(!o){o={id:'own'+Date.now(),name,side:false};EX.push(o);(S.custom=S.custom||[]).push(o)}draft.items.push(it(o.id,3,10,0));commit();save();const y=scrollY;render();scrollTo(0,y)}});
 function jingle(){try{const c=jingle.c=jingle.c||new(window.AudioContext||window.webkitAudioContext)();c.resume();
-const out=c.createDynamicsCompressor();out.connect(c.destination);const t0=c.currentTime+.05,B=60/180;
-const shaper=(amt,vol)=>{const w=c.createWaveShaper(),k=new Float32Array(1024),g=c.createGain();for(let i=0;i<1024;i++)k[i]=Math.tanh((i/512-1)*amt);w.curve=k;g.gain.value=vol;w.connect(g);g.connect(out);return w};
-const kickBus=shaper(14,.55),bassBus=shaper(9,.3),lead=c.createBiquadFilter(),lv=c.createGain();lead.type='bandpass';lead.frequency.value=2200;lead.Q.value=.8;lv.gain.value=.5;lead.connect(lv);lv.connect(out);
-const tone=(type,f,t,d,v,dest,to,fall,rise)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+fall);g.gain.setValueAtTime(rise?.001:v,t);if(rise)g.gain.exponentialRampToValueAtTime(v,t+d*.9);else g.gain.setValueAtTime(v,t+d*.6);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(dest);o.start(t);o.stop(t+d)};
-const kick=(t,d,root)=>{tone('sine',420,t,d,1,kickBus,root,.07);tone('triangle',2500,t,.03,.4,out,200,.03)};
-const roots=[55,55,65,49];
-for(let b=0;b<15;b++){const t=t0+b*B,r=roots[Math.floor(b/4)%4];
-if(b<11){kick(t,B*.55,r);tone('sawtooth',r*2,t+B/2,B*.48,.8,bassBus,0,0,true)}
-else if(b<13)for(let i=0;i<(b===11?2:4);i++)kick(t+i*B/(b===11?2:4),B/(b===11?2.3:4.5),r);
-else if(b===13)kick(t,B*2,55);
-if(b>=2&&b<13)[0,.5].forEach((p,i)=>{const n=[440,440,523,440,659,587,523,392][(b*2+i)%8];for(const m of[.99,1,1.012,2.005])tone('sawtooth',n*m*.7,t+p*B,B*.45,.11,lead,n*m,.05)})}}catch(e){}}
+const out=c.createDynamicsCompressor();out.connect(c.destination);const t0=c.currentTime+.05,B=60/150,S16=B/4;
+const dist=c.createWaveShaper(),dg=c.createGain(),cur=new Float32Array(1024);for(let i=0;i<1024;i++)cur[i]=Math.tanh((i/512-1)*18);dist.curve=cur;dg.gain.value=.6;dist.connect(dg);dg.connect(out);
+const env=(src,dest,t,d,v)=>{const g=c.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);src.connect(g);g.connect(dest);src.start(t);src.stop(t+d)};
+const osc=(type,f,t)=>{const o=c.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);return o};
+const noise=c.createBuffer(1,c.sampleRate/2,c.sampleRate),n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
+const hit=(type,f,t,d,v)=>{const s=c.createBufferSource(),fl=c.createBiquadFilter();s.buffer=noise;fl.type=type;fl.frequency.value=f;fl.connect(out);env(s,fl,t,d,v)};
+const acid=c.createBiquadFilter();acid.type='lowpass';acid.Q.value=14;acid.connect(out);acid.frequency.setValueAtTime(300,t0);acid.frequency.exponentialRampToValueAtTime(3500,t0+10*B);
+const riff=[55,55,110,55,65.4,55,110,82.4,55,55,130.8,55,98,55,110,73.4];
+for(let i=0;i<44;i++){const t=t0+i*S16,p=i%4,beat=Math.floor(i/4);
+if(!p){const k=osc('sine',150,t);k.frequency.exponentialRampToValueAtTime(45,t+.12);env(k,dist,t,B*.55,1);if(beat%2)hit('bandpass',1800,t,.14,.45)}
+else{env(osc('sawtooth',riff[i%16]*2,t),acid,t,S16*.9,.25);if(beat>=3)env(osc('square',riff[i%16]*8,t),acid,t,S16*.8,.12)}
+hit('highpass',8000,t,p===2?.16:.04,p===2?.3:.12)}
+const end=t0+11*B,k=osc('sine',150,end);k.frequency.exponentialRampToValueAtTime(40,end+.3);env(k,dist,end,.9,1);hit('highpass',5000,end,.6,.3)}catch(e){console.error(e)}}
 document.addEventListener('change',e=>{if(!e.target.matches('[data-crea]')||!e.target.checked)return;jingle();const o=document.createElement('div');o.id='crea';o.innerHTML=Array.from({length:24},(_,i)=>`<i style="--x:${Math.cos(i*.79)*(80+i*5)}px;--y:${Math.sin(i*.79)*(80+i*5)}px">${['⚡','💪','🔥'][i%3]}</i>`).join('')+'<b>Creatine binnen!<small>Weer een stapje sterker 💪</small></b>';document.body.append(o);setTimeout(()=>o.remove(),5000)});
 
 function render(){const done=P().done;$('#nav').hidden=!done;
@@ -483,7 +525,7 @@ function tick(){const l=Math.ceil((tEnd-Date.now())/1000);if(l<=0){clearInterval
 function stopTimer(){clearInterval(tInt);clearTimeout(tInt);$('#timer').hidden=true}
 function startTimer(s){stopTimer();try{ac=ac||new AudioContext();ac.resume()}catch(e){}tEnd=Date.now()+s*1000;const t=$('#timer');t.hidden=false;t.innerHTML='<div class="row between"><div>Rust<br><b id="tt"></b></div><div class="row"><button class="small" data-a="more">+15 s</button><button class="small" data-a="skip">Sla over</button></div></div>';tick();tInt=setInterval(tick,250)}
 
-function commit(){clearTimeout(later);if(!draft||!draft.items.length)return;
+function commit(){clearTimeout(later);if(!draft||(draft.isNew&&!draft.items.length))return;
 const{isNew,...w}=JSON.parse(JSON.stringify(draft));w.name=w.name.trim()||'Nieuwe workout';w.rest=Math.round(num(w.rest))||120;
 w.items=w.items.map(i=>({...it(i.e,Math.min(20,Math.max(1,Math.round(num(i.s)))),Math.round(num(i.r))||1,num(i.w)),u:Math.min(5,Math.round(num(i.u))),uw:i.uw||0,range:i.range,rir:i.rir}));
 const k=S.workouts.findIndex(x=>x.id===w.id);k<0?S.workouts.push(w):S.workouts[k]=w;delete draft.isNew;save()}
@@ -500,14 +542,15 @@ if(a==='go')started=true;
 if(a==='theme'){S.theme=v;save()}
 if(a==='bg'){S.bg=v;save()}
 if(a==='sub'){sub=v;pmsg=''}
-if(a==='weighgo'){tab='prof';sub='weight';render();scrollTo(0,0);return}
+if(a==='weighgo'){tab='lijf';lsub='lichaam';render();scrollTo(0,0);return}
 if(a==='weigh'){const w=num($('#pw').value);if(w<25||w>350){$('#err').textContent='Vul je gewicht in kilogram in, bv. 72,5.';return}let r=S.body.find(x=>x.d===today());if(!r){r={d:today(),w:0,m:0};S.body.push(r)}r.w=w;save()}
 if(a==='delbody'){if(b.textContent!=='Zeker?'){b.textContent='Zeker?';return}const r=S.body.find(x=>x.d===v);if(r){r.w=0;if(!r.m)S.body=S.body.filter(x=>x!==r)}save()}
-if(a==='resume'){inSession=true;tab='wo'}
-if(a==='start'){inSession=true;if(!session){const w=S.workouts.find(x=>x.id===v);session={id:w.id,name:w.name,rest:w.rest,t:Date.now(),items:w.items.map(i=>{const p=overload(w,i);return{e:i.e,tip:p.tip,rest:restFor(w,i.e),goal:i.range?`${i.s} × ${i.range} herh. · RIR ${i.rir}`:'',sets:[...Array.from({length:i.u||0},(_,k)=>({w:i.uw||0,r:i.r,done:false,u:true,n:k+1})),...Array.from({length:i.s},(_,k)=>({w:i.w,r:i.r,done:false,n:k+1}))].flatMap(x=>ex(i.e).side?[{...x,side:'L'},{...x,side:'R'}]:[x]).map(x=>x.u?x:{...x,...p.sets[(x.side||'')+x.n]})}})}}tab='wo';draft=null;keep();render();scrollTo(0,0);return}
+if(a==='resume'){bezig='';inSession=true;tab='wo';}
+if(a==='start'){if(vanMap(v)&&!session)succes(isZ(v));const kies=S.workouts.find(x=>x.id===v);if(!session&&kies&&!kies.items.length){draft=JSON.parse(JSON.stringify(kies));tab='wo';render();scrollTo(0,0);return}
+bezig=session&&session.id!==v?'Je hebt nog een training bezig. Rond die eerst af of annuleer ze, dan kun je een andere starten.':'';inSession=true;if(!session){const w=S.workouts.find(x=>x.id===v);session={id:w.id,name:w.name,rest:w.rest,t:Date.now(),items:w.items.map(i=>{const p=overload(w,i);return{e:i.e,tip:p.tip,rest:restFor(w,i.e),goal:i.range?`${i.s} × ${i.range} herh. · RIR ${i.rir}`:'',sets:[...Array.from({length:i.u||0},(_,k)=>({w:i.uw||0,r:i.r,done:false,u:true,n:k+1})),...Array.from({length:i.s},(_,k)=>({w:i.w,r:i.r,done:false,n:k+1}))].flatMap(x=>ex(i.e).side?[{...x,side:'L'},{...x,side:'R'}]:[x]).map(x=>x.u?x:{...x,...p.sets[(x.side||'')+x.n]})}})}}tab='wo';draft=null;keep();render();scrollTo(0,0);return}
 if(a==='set'){const[n,m]=v.split('-'),s=session.items[n].sets[m];s.done=!s.done;if(s.done&&s.side!=='L')startTimer(session.items[n].rest||session.rest)}
 if(a==='stop'){if(b.textContent!=='Zeker? Tik nog eens'){b.textContent='Zeker? Tik nog eens';return}session=null;inSession=false;stopTimer()}
-if(a==='finish'){const done=session.items.flatMap(i=>i.sets.filter(s=>s.done).map(s=>({...s,e:i.e})));if(!done.length){$('#err').textContent='Vink eerst minstens één set af.';return}
+if(a==='finish'){const done=session.items.flatMap(i=>i.sets.filter(s=>s.done).map(s=>({...s,e:i.e})));if(!done.some(s=>!s.u&&Math.round(num(s.r)))){$('#err').textContent='Vink eerst minstens één werkset af en vul de herhalingen in.';return}
 const min=Math.max(1,Math.min(180,Math.round((Date.now()-session.t)/60000)));
 const sets={};for(const s of done){const r=Math.round(num(s.r));if(s.u||!r)continue;const k=s.e+(s.side?':'+s.side:'');(sets[k]=sets[k]||[]).push({w:num(s.w),r,n:s.n})}
 S.log.push({wid:session.id,id:Date.now(),sets,d:today(),name:session.name,min,kcal:Math.round(5*(last('w')||75)*min/60),vol:Math.round(done.reduce((t,s)=>t+(s.u||s.e==='run'||s.e==='plank'?0:num(s.w)*num(s.r)),0))});const wo=S.workouts.find(x=>x.id===session.id);if(wo)for(const i of wo.items){const mine=done.filter(d=>d.e===i.e),s=mine.filter(d=>!d.u).pop(),o=mine.filter(d=>d.u).pop();if(s)i.w=num(s.w);if(o)i.uw=num(o.w)}
@@ -518,20 +561,20 @@ if(a==='day'){commit();S.plan[+v]=S.plan[+v]===draft.id?'':draft.id;save()}
 if(a==='clearplan'){if(b.textContent!=='Zeker? Tik nog eens'){b.textContent='Zeker? Tik nog eens';return}S.plan=['','','','','','',''];weekOpen=true;save()}
 if(a==='resetplan'){if(b.textContent!=='Zeker? Tik nog eens'){b.textContent='Zeker? Tik nog eens';return}S.plan=[...PLAN];save()}
 if(a==='moveday'){const[i,d]=v.split(':').map(Number),j=i+d;if(j<0||j>6)return;[S.plan[i],S.plan[j]]=[S.plan[j],S.plan[i]];weekOpen=true;save()}
-if(a==='movew'){const[id,d]=v.split(':'),group=x=>/^d[1-5]$/.test(x.id)?1:/^y[1-5]$/.test(x.id)?2:/^m[1-4]$/.test(x.id)?3:0,w=S.workouts.find(x=>x.id===id),g=S.workouts.filter(x=>group(x)===group(w)),o=g[g.indexOf(w)+Number(d)];if(!o)return;const i=S.workouts.indexOf(w),j=S.workouts.indexOf(o);[S.workouts[i],S.workouts[j]]=[o,w];save()}
+if(a==='movew'){const[id,d]=v.split(':'),group=x=>/^d[1-5]$/.test(x.id)?1:/^y[1-5]$/.test(x.id)?2:/^m[1-4]$/.test(x.id)?3:isZ(x.id)?4:0,w=S.workouts.find(x=>x.id===id),g=S.workouts.filter(x=>group(x)===group(w)),o=g[g.indexOf(w)+Number(d)];if(!o)return;const i=S.workouts.indexOf(w),j=S.workouts.indexOf(o);[S.workouts[i],S.workouts[j]]=[o,w];save()}
 if(a==='new'||a==='edit')tab='wo';
 if(a==='new')draft={id:'w'+Date.now(),name:'',rest:120,items:[],isNew:true};
 if(a==='edit')draft=JSON.parse(JSON.stringify(S.workouts.find(x=>x.id===v)));
 if(a==='rm'){draft.items.splice(v,1);commit()}
 if(a==='delw'){if(b.textContent!=='Zeker? Tik nog eens'){b.textContent='Zeker? Tik nog eens';return}S.workouts=S.workouts.filter(x=>x.id!==draft.id);S.plan=S.plan.map(p=>p===draft.id?'':p);draft=null;save()}
-if(a==='body'){const w=num($('#bw').value),m=num($('#bm').value);if(!w&&!m){$('#err').textContent='Vul een gewicht of spiermassa in.';return}
+if(a==='body'){const w=num($('#bw').value),m=num($('#bm').value);if(m<10||m>120){$('#merr').textContent='Vul je spiermassa in kilogram in, tussen 10 en 120.';return}
 let r=S.body.find(x=>x.d===today());if(!r){r={d:today(),w:0,m:0};S.body.push(r)}if(w)r.w=w;if(m)r.m=m;save()}
 if(a==='goals'){for(const k in S.goals)S.goals[k]=num($('#g'+k).value)||S.goals[k];S.goals.week=Math.max(1,Math.round(S.goals.week));save()}
 render();scrollTo(0,y)});
 document.addEventListener('input',e=>{const t=e.target.dataset;if(t.d&&draft){t.n===undefined?draft[t.d]=e.target.value:draft.items[t.n][t.d]=e.target.value;autosave()}if(t.s&&session){const i=session.items[t.n],s=i.sets[t.m];s[t.s]=e.target.value;if(s.done)e.target.closest('.setrow').querySelector('button').className='small '+(liveClass(i.e,s,session.id||session.name)||'on')}});
 document.addEventListener('change',e=>{if(e.target.id==='pick'){pick=e.target.value;const y=scrollY;render();scrollTo(0,y)}if(e.target.id==='add'&&e.target.value){draft.items.push(it(e.target.value,3,10,0));commit();render()}if(e.target.dataset.plan!==undefined){S.plan[e.target.dataset.plan]=e.target.value;save();const y=scrollY;render();scrollTo(0,y)}});
 let noteT=0;
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f)ob[t.dataset.f]=t.value;if(t.id==='nn')noteNew=t.value;if(t.dataset.note){const n=notes().find(x=>x.id===t.dataset.note);if(n){n.t=t.value;try{localStorage.setItem('ijzerclub',JSON.stringify(S))}catch(e){}clearTimeout(noteT);noteT=setTimeout(save,800)}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f)ob[t.dataset.f]=t.value;if(t.id==='nn')noteNew=t.value;if(t.dataset.note){const n=notes().find(x=>x.id===t.dataset.note);if(n){n.t=t.value;mark();try{localStorage.setItem('zonix-open','1');localStorage.setItem('ijzerclub',JSON.stringify(S))}catch(e){}clearTimeout(noteT);noteT=setTimeout(save,800)}}});
 document.addEventListener('change',e=>{if(e.target.id!=='photo')return;const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();
 img.onload=()=>{const c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=200;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,200,200);URL.revokeObjectURL(url);P().photo=c.toDataURL('image/jpeg',.8);pmsg='Foto bewaard.';save();render()};
 img.onerror=()=>{URL.revokeObjectURL(url);$('#err').textContent='Deze foto kon niet geopend worden. Kies een JPG of PNG.'};img.src=url});
@@ -539,7 +582,7 @@ const keep=()=>{try{session?localStorage.setItem('fit-sessie',JSON.stringify(ses
 try{session=JSON.parse(localStorage.getItem('fit-sessie'))}catch(e){}
 for(const t of['click','input'])document.addEventListener(t,keep);
 try{if(!localStorage.getItem('zx-lime')){S.theme='lime';S.bg='gloed';save();localStorage.setItem('zx-lime','1')}}catch(e){}
-for(const o of S.custom||[])if(!ex(o.id))EX.push(o);
+loadCustom();
 if(P().done)fill();render();connect();
 </script>
 
@@ -594,6 +637,11 @@ body .bar{height:6px}
 body nav{background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 body nav button,body nav button.on{color:#a29da0;text-transform:none}
 body nav button.on{background:var(--acc);color:#0a0d08}
+#bbi{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:#190f17cc;animation:bbi 2.8s ease forwards}
+#bbi b{font-size:30px;color:#fff;background:#d6478f;padding:18px 28px;border-radius:24px;text-align:center}
+#bbi.maat{background:#000000cc}
+#bbi.maat b{background:#1a181a;border:2px solid #ff2d3d;margin:0 16px}
+@keyframes bbi{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
 body #chatbtn{background:var(--acc);color:#0a0d08;display:grid;place-items:center;border-radius:50%}
 #chatbtn svg{width:24px;height:24px}
 </style>
