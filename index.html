@@ -166,7 +166,7 @@ const GENDERS=['Man','Vrouw'];
 let ob={},noteNew='',pmsg='';
 const P=()=>S.profile||(S.profile={done:false,age:'',gender:'',height:'',goal:'',level:'',photo:''});
 const notes=()=>S.notes||(S.notes=[]);
-const avatar=c=>P().photo.startsWith('data:image/')?`<img class="av ${c}" src="${esc(P().photo)}" alt="Profielfoto">`:`<div class="av ${c}">${esc((S.name||'?')[0].toUpperCase())}</div>`;
+const avatar=c=>String(P().photo||'').startsWith('data:image/')?`<img class="av ${c}" src="${esc(P().photo)}" alt="Profielfoto">`:`<div class="av ${c}">${esc((S.name||'?')[0].toUpperCase())}</div>`;
 function fields(v){const sel=(k,l,o)=>`<div><label for="f_${k}">${l}</label><select id="f_${k}" data-f="${k}"><option value="">Kies</option>${o.map(x=>`<option ${v[k]===x?'selected':''}>${x}</option>`).join('')}</select></div>`;
 const inp=(k,l,m,c='')=>`<div class="${c}"><label for="f_${k}">${l}</label><input id="f_${k}" data-f="${k}" inputmode="${m}" maxlength="30" value="${esc(v[k]??'')}"></div>`;
 return`<div class="fields">${inp('name','Voornaam','text','wide')}${inp('age','Leeftijd','numeric')}${sel('gender','Geslacht',GENDERS)}${inp('height','Lengte (cm)','numeric')}${inp('weight','Gewicht (kg)','decimal')}${sel('level','Niveau',LEVELS)}<div class="wide"><label for="f_goal">Mijn doel</label><select id="f_goal" data-f="goal"><option value="">Kies</option>${GOALS.map(x=>`<option ${v.goal===x?'selected':''}>${x}</option>`).join('')}</select></div></div>`}
@@ -240,7 +240,7 @@ const fill=()=>{ob={name:S.name,...P(),weight:last('w')||''}};
 const took=d=>(S.creatine||[]).includes(d);
 const creaBox=()=>`<label class="card row" style="font-size:16px;color:var(--fg);cursor:pointer"><input type="checkbox" data-crea style="width:28px;height:28px;accent-color:var(--acc)" ${took(today())?'checked':''}><span class="grow">${took(today())?'Creatine genomen vandaag':'Creatine genomen?'}</span></label>`;
 function creaView(){let n=0;for(let i=took(today())?0:1;took(ago(i));i++)n++;
-return`<h2>Creatine reminder</h2>${creaBox()}<div class="card grad"><div class="mut">Dagen op rij</div><h2 style="margin:4px 0">${n}</h2></div><div class="card"><h3>Laatste 7 dagen</h3>${[0,1,2,3,4,5,6].map(i=>`<div class="row between" style="margin-top:8px"><span>${nl(ago(i))}</span><span>${took(ago(i))?'✓ genomen':'–'}</span></div>`).join('')}</div>`}
+return`<h2>Creatine reminder</h2>${noteToday()}${creaBox()}<div class="card grad"><div class="mut">Dagen op rij</div><h2 style="margin:4px 0">${n}</h2></div><div class="card"><h3>Laatste 7 dagen</h3>${[0,1,2,3,4,5,6].map(i=>`<div class="row between" style="margin-top:8px"><span>${nl(ago(i))}</span><span>${took(ago(i))?'✓ genomen':'–'}</span></div>`).join('')}</div>`}
 document.addEventListener('change',e=>{if(e.target.dataset.crea===undefined)return;const s=new Set(S.creatine||[]);e.target.checked?s.add(today()):s.delete(today());S.creatine=[...s].sort().slice(-400);save();render()});
 function seed(){return addZohra(addYaro({v:7,name:'',goals:{week:5,weight:75,muscle:36},workouts:split(),plan:[...PLAN],log:[],body:[]}))}
 let S=seed(),tab='work',inSession=false,later=0,session=null,draft=null,ref=null,canSave=false,touched=false,pick='',group='Borst',helpId=null;
@@ -249,7 +249,7 @@ try{const l=JSON.parse(localStorage.getItem('ijzerclub'));if(l&&l.goals)S=migrat
 let chain=Promise.resolve(),saveNr=0;
 function loadCustom(){for(const o of S.custom||[])if(!ex(o.id))EX.push(o)}
 /* per onderdeel bijhouden wat op dit toestel veranderde, zodat alleen dat de accountgegevens overschrijft */
-const LIJSTEN={log:'id',workouts:'id',notes:'id',body:'d',custom:'id'},VELDEN=['plan','goals','profile','name','adj','adjGoal','adjDate','theme','bg','rankKg','sent','uid','shared'];
+const LIJSTEN={log:'id',workouts:'id',notes:'id',body:'d',custom:'id'},VELDEN=['dagnotes','plan','goals','profile','name','adj','adjGoal','adjDate','theme','bg','rankKg','sent','uid','shared'];
 function plat(s){const m=new Map();for(const[n,k]of Object.entries(LIJSTEN))for(const x of s[n]||[])m.set(n+'|'+(x[k]??JSON.stringify(x)),JSON.stringify(x));
 for(const[d,v]of Object.entries(s.food||{}))m.set('food|'+d,JSON.stringify(v));for(const d of s.creatine||[])m.set('creatine|'+d,'1');
 for(const v of VELDEN)if(s[v]!==undefined&&s[v]!==''&&!(v==='profile'&&!s[v].done))m.set('veld|'+v,JSON.stringify(s[v]));
@@ -320,7 +320,7 @@ const QUOTES=['Geen goede voornemens nodig, je bent al begonnen.','Het mooiste c
 function feestBox(){if(!feest())return'';const d=new Date(),j=d.getFullYear()+(d.getMonth()===11?1:0);
 return`<div class="kerst"><div class="lichtjes" aria-hidden="true">${'<i></i>'.repeat(11)}</div><h3>🎄 Fijne feestdagen &amp; een sterk ${j} 🎆</h3><p>${QUOTES[d.getDate()%QUOTES.length]}</p></div>`}
 function weekStrip(){const went=new Set(S.log.map(l=>l.d)),s=new Date();s.setDate(s.getDate()-(s.getDay()+6)%7);
-return`<div class="week">${['Ma','Di','Wo','Do','Vr','Za','Zo'].map((n,i)=>{const d=new Date(s);d.setDate(s.getDate()+i);const k=iso(d);return`<div class="${k===today()?'now':''}"><i class="${went.has(k)?'ok':''}">${went.has(k)?'✓':''}</i><span>${n}</span><b>${d.getDate()}</b></div>`}).join('')}</div>`}
+return`<div class="week">${['Ma','Di','Wo','Do','Vr','Za','Zo'].map((n,i)=>{const d=new Date(s);d.setDate(s.getDate()+i);const k=iso(d);return`<div class="${k===today()?'now':''}" data-homekal="${k}" role="button" tabindex="0" aria-label="Kalender openen op ${n} ${d.getDate()}" style="cursor:pointer"><i class="${went.has(k)?'ok':''}">${went.has(k)?'✓':''}</i><span>${n}</span><b>${d.getDate()}</b></div>`}).join('')}</div>`}
 const level=(d,g)=>`<div class="card"><div class="row between"><b>Je weekdoel</b><span class="mut">${d} van ${g} trainingen</span></div><div class="bar"><i style="width:${Math.min(100,d/(g||1)*100)}%"></i></div></div>`;
 const DQ=["VANDAAG GAAN WE RAMMEN!!!", "Geen excuses, alleen herhalingen", "Die gewichten tillen zichzelf niet", "Sterker dan je snooze-knop", "Beendag skip je niet", "Eerst zweten, dan eten", "Vandaag een PR? Waarom niet!", "Rustig starten, hard eindigen", "De bank wacht, de bankdruk eerst", "Nog één herhaling. Altijd nog één", "Spieren bouwen, geen smoesjes", "Gewoon opdagen is al winst", "Licht gewicht, baby!", "Je toekomstige ik zegt merci", "Focus aan, telefoon weg", "Squat alsof niemand kijkt", "Ijzer liegt nooit", "Moe? Start toch met één set", "Techniek eerst, ego later", "Maak die stang bang", "Vandaag bouwen, morgen blinken", "Consistent zijn is stoer", "Drink water en knal erop", "Zwaar is het nieuwe leuk", "Niet praten, pompen", "Elke kilo telt", "Armen van staal in aanbouw", "Rustdag? Die moet je verdienen", "Doe het voor die spiegelselfie", "Klein beetje beter dan gisteren", "Tijd om te shinen (en te zweten)"];
 function dayQuote(){const d=new Date(),n=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,28))/864e5);return DQ[(n%DQ.length+DQ.length)%DQ.length]}
@@ -367,14 +367,18 @@ if(a==='join'){S.rankKg=true;S.sent='';joinParty();save();again();syncRank(true)
 if(a==='leave'){try{await cPost(`§v|${weekStart()}|${S.uid}|-1|0`);S.rankKg=false;S.sent='';rank=null;save()}catch(x){rankMsg='Stoppen mislukt, probeer opnieuw.'}again()}
 if(a==='share'){b.disabled=true;const l=S.log.filter(l=>l.d===today()).pop();try{await cPost(shareText());S.shared=l.id;shareMsg='';save()}catch(x){shareMsg='Delen mislukt, probeer opnieuw.'}again()}});
 setTimeout(()=>{if(P().done)syncRank(true)},800);
+let homeKal=false;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-homekal]');if(!b){if(e.target.closest('#nav'))homeKal=false;return}
+const k=b.dataset.homekal;if(k==='dicht'){homeKal=false;render();return}homeKal=true;kalDag=k||today();calOff=0;const x=new Date(kalDag+'T12:00'),n=new Date();calOff=(x.getFullYear()-n.getFullYear())*12+x.getMonth()-n.getMonth();render();document.getElementById('homekal')?.scrollIntoView({block:'start'})},true);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-homekal][role=button]')){e.preventDefault();e.target.click()}});
 function homeView(){const di=(new Date().getDay()+6)%7;let w,off=0;for(;off<7&&!w;off++)w=S.workouts.find(x=>x.id===S.plan[(di+off)%7]);off--;
 const done=S.log.filter(l=>l.d>=weekStart()).length,goal=S.plan.filter(Boolean).length||S.goals.week,vol=S.log.filter(l=>l.d>=ago(6)).reduce((t,l)=>t+(l.vol||0),0),kg=last('w');
 return`<div class="row" style="margin:14px 0">${avatar('sm')}<div class="grow"><div class="mut">Hallo ${esc(S.name)}</div><div style="display:flex;align-items:center;gap:8px"><h1 style="font-size:19px">${dayQuote()}</h1><svg viewBox="0 0 24 24" aria-hidden="true" style="width:34px;height:34px;flex:none;fill:none;stroke:#ff4d57;stroke-width:2.4;stroke-linecap:round;transform:rotate(-30deg)"><path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/></svg></div></div></div>
-${weekStrip()}${level(done,goal)}${creaBox()}
+${weekStrip()}${homeKal?`<div id="homekal"><button class="small" data-homekal="dicht" style="margin-bottom:6px">✕ Kalender sluiten</button>${calendar()}</div>`:''}${level(done,goal)}${noteToday()}${creaBox()}
 ${session?`<div class="card resume"><h3>Training bezig: ${esc(session.name)}</h3><button class="pri" data-a="resume">Ga verder</button></div>`:''}
 <div class="tiles"><button class="tile" ${w?`data-a="start" data-v="${w.id}"`:'data-a="new"'}>${ring(done,Math.min(1,done/goal))}<span><b>${w?esc(w.name.replace(/^Dag \d+ · /,'')):'Nieuwe workout'}</b><span class="mut">${w?(off?DAYS[(di+off)%7]:'Vandaag')+' · start':'Maak er een'}</span></span></button>
 <button class="tile" data-a="weighgo"><span class="big">${kg?kg.toLocaleString('nl-BE'):'–'}<small> kg</small></span><span><b>Gewicht</b><span class="mut">${weighed()?'Deze week gewogen':'Nog wegen deze week'}</span></span></button></div>
-<div class="card"><div class="months">${dots()}</div></div>
+<div class="card" data-homekal="" role="button" tabindex="0" style="cursor:pointer"><div class="months">${dots()}</div><div class="mut" style="margin-top:8px">📅 Tik om je kalender te openen</div></div>
 ${streakCard()}${weekCard()}${shareCard()}${rankCard()}${gains()}${badges()}`}
 const MOTIV=['Elke herhaling telt.','Vandaag sterker dan gisteren.','Gewoon beginnen is al winnen.','Rustig opbouwen, lang volhouden.','Jij kan dit.','Techniek eerst, dan gewicht.','Consistent is sterk.'];
 function ownBox(){return`<div class="card"><h3>Maak je eigen schema</h3><div class="mut" style="margin:6px 0 10px">Stel workouts samen die bij jouw doel passen en kies op welke dagen je ze doet. Alles staat los van het schema van Niels.</div><div class="row"><button class="pri" data-a="new">+ Nieuwe workout</button><button data-a="clearplan">Weekschema leegmaken</button>${S.plan.join()===PLAN.join()?'':'<button data-a="resetplan">Schema van Niels terugzetten</button>'}</div></div>`}
@@ -445,11 +449,13 @@ function helpText(id){if(!UITLEG[id])return'<p class="mut">Nog geen info voor de
 function guide(){const groups=[...new Set(Object.values(UITLEG).map(u=>u[0]))],mine=new Set(S.workouts.flatMap(w=>w.items.map(i=>i.e)));
 return`<h2>Info per spiergroep</h2><div class="mut" style="margin-bottom:10px">Begin licht en leer eerst de beweging. Stop bij scherpe pijn en vraag een coach om mee te kijken.</div><div class="row" style="margin-bottom:12px">${groups.map(x=>`<button class="small ${x===group?'on':''}" data-a="group" data-v="${x}" aria-pressed="${x===group}">${x}</button>`).join('')}</div>`+Object.keys(UITLEG).filter(id=>UITLEG[id][0]===group).sort((a,b)=>mine.has(b)-mine.has(a)).map(id=>`<div class="card"><div class="row between"><h3 class="grow">${ex(id).name}</h3><button class="small" data-a="help" data-v="${id}">${helpId===id?'Sluit':'Uitleg'}</button></div>${mine.has(id)?'<div class="mut">Zit in jouw schema</div>':''}${helpId===id?helpText(id):''}</div>`).join('')}
 const clock=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t/60)%60,x=String(t%60).padStart(2,'0');return(h?h+':'+String(m).padStart(2,'0'):m)+':'+x};
-setInterval(()=>{const e=$('#dur');if(e&&session)e.textContent=clock(Date.now()-session.t)},1000);
+const duur=()=>(session.pause||Date.now())-session.t;
+const hervat=()=>{if(session?.pause){session.t+=Date.now()-session.pause;delete session.pause}};
+setInterval(()=>{const e=$('#dur');if(e&&session)e.textContent=clock(duur())},1000);
 const hm=m=>m>=60?Math.floor(m/60)+' u '+String(m%60).padStart(2,'0')+' min':m+' min';
 let bezig='';
 function sessionView(){return`<button class="small back" data-a="back">‹ Terug</button><h2>${esc(session.name)}</h2>${bezig?`<div class="tip" role="alert">${bezig}</div>`:''}<div class="mut">W is een opwarmset. Vink een set af en de rusttimer start vanzelf.</div>
-<div class="card row between" style="position:sticky;top:env(safe-area-inset-top,0px);z-index:4;margin-top:10px;padding:10px 16px"><span class="mut">Duur van je training</span><b id="dur" style="font-size:24px;font-variant-numeric:tabular-nums">${clock(Date.now()-session.t)}</b></div>
+<div class="card row between" style="position:sticky;top:env(safe-area-inset-top,0px);z-index:4;margin-top:10px;padding:10px 16px"><span class="mut">${session.pause?'Gepauzeerd':'Duur van je training'}</span><div class="row" style="align-items:center;gap:10px"><b id="dur" style="font-size:24px;font-variant-numeric:tabular-nums">${clock(duur())}</b><button class="small ${session.pause?'pri':''}" data-a="pauze">${session.pause?'▶ Hervat':'⏸ Pauze'}</button></div></div>
 ${session.items.map((i,n)=>`<div class="card"><div class="row between"><h3 class="grow">${ex(i.e).name}</h3><button class="small" data-a="help" data-v="${i.e}">${helpId===i.e?'Sluit':'Uitleg'}</button></div>${helpId===i.e?helpText(i.e):''}${i.goal?`<div class="mut">Doel: ${i.goal} · ${i.rest||session.rest} s rust</div>`:''}${prev(i.e,session.id||session.name)}${i.tip?`<div class="tip">📈 ${i.tip} Vul in wat je echt haalt.</div>`:''}<div class="setrow mut"><span>Set</span><span>kg</span><span>Herh.</span><span>Klaar</span></div>${i.sets.map((s,m)=>`<div class="setrow ${s.done?'done':''}"><b ${s.u?'class="warm"':''} title="${s.u?'Opwarmset':'Werkset'}">${s.u?'W':s.n??m+1}${s.side||''}</b><input aria-label="Gewicht set ${m+1}" data-s="w" data-n="${n}" data-m="${m}" inputmode="decimal" value="${s.w}"><input aria-label="Herhalingen set ${m+1}" data-s="r" data-n="${n}" data-m="${m}" inputmode="numeric" value="${s.r}"><button class="small ${s.done?liveClass(i.e,s,session.id||session.name)||'on':''}" data-a="set" data-v="${n}-${m}" aria-pressed="${s.done}">✓</button></div>`).join('')}</div>`).join('')}
 <div id="err" class="mut" role="alert"></div><div class="row"><button class="pri" data-a="finish">Training afronden</button><button data-a="stop">Training annuleren</button></div>`}
 
@@ -464,10 +470,27 @@ return`<div class="mut">Je geschatte 1RM</div><h2 style="margin:4px 0 8px">${f(m
 const rmCard=()=>`<div class="card"><h3>1RM berekenen</h3><div class="row" style="margin:8px 0"><div class="grow"><label for="rmw">Gewicht (kg)</label><input id="rmw" inputmode="decimal" value="${esc(rmW)}"></div><div class="grow"><label for="rmr">Herhalingen</label><input id="rmr" inputmode="numeric" value="${esc(rmR)}"></div></div><div id="rmo">${rmOut()}</div></div>`;
 document.addEventListener('input',e=>{const t=e.target;if(t.id!=='rmw'&&t.id!=='rmr')return;t.id==='rmw'?rmW=t.value:rmR=t.value;$('#rmo').innerHTML=rmOut()});
 let calOff=0;
-function calendar(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth()+calOff,1),len=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),went=new Set(S.log.map(l=>l.d));let c='',count=0;
+let kalDag=null,kalTimer=0;
+const kalTekst=k=>(S.dagnotes||{})[k]||'';
+const kalDatum=k=>new Date(k+'T12:00').toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'});
+function dagInfo(k){const r=S.log.filter(l=>l.d===k).map(l=>`💪 ${esc(l.name||'Training')}${l.min?' · '+l.min+' min':''}`),f=(S.food||{})[k],w=S.body.find(x=>x.d===k&&x.w);
+if((S.creatine||[]).includes(k))r.push('⚡️ Creatine genomen');if(f)r.push(`🍽️ ${f.k||0} kcal · ${f.p||0} g eiwit`);if(w)r.push(`⚖️ ${w.w.toLocaleString('nl-BE')} kg`);return r}
+function dagPaneel(k){const r=dagInfo(k);return`<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h3>${kalDatum(k)}</h3>${r.length?r.map(x=>`<div style="margin-top:4px">${x}</div>`).join(''):'<div class="mut">Nog niets gelogd op deze dag.</div>'}
+<label for="kalnote" style="display:block;margin-top:10px">Notitie voor deze dag</label><textarea id="kalnote" data-dag="${k}" rows="3" maxlength="300" placeholder="bv. PR proberen op bench, vakantie, slecht geslapen" style="width:100%;box-sizing:border-box">${esc(kalTekst(k))}</textarea>
+<div class="row" style="margin-top:6px;gap:6px">${['🎯 Doel','😴 Rustdag','🏖️ Vakantie','🤒 Ziek'].map(t=>`<button class="small" data-kaltag="${t}">${t}</button>`).join('')}</div><div class="mut" style="margin-top:6px">Wordt automatisch bewaard.</div></div>`}
+function komt(){const l=Object.keys(S.dagnotes||{}).filter(k=>k>today()).sort().slice(0,3);return l.length?`<div style="margin-top:14px"><b>Binnenkort</b>${l.map(k=>`<button class="small" data-kal="${k}" style="display:block;width:100%;text-align:left;margin-top:6px;overflow-wrap:anywhere">${kalDatum(k)}: ${esc(kalTekst(k).slice(0,60))}</button>`).join('')}</div>`:''}
+const noteToday=()=>kalTekst(today())?`<div class="card" style="overflow-wrap:anywhere;white-space:pre-wrap"><b>📌 Voor vandaag</b>\n${esc(kalTekst(today()))}</div>`:'';
+function calendar(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth()+calOff,1),len=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),went=new Set(S.log.map(l=>l.d)),sel=kalDag||today();let c='',count=0;
 for(let i=0;i<(m.getDay()+6)%7;i++)c+='<span></span>';
-for(let d=1;d<=len;d++){const k=iso(new Date(m.getFullYear(),m.getMonth(),d)),on=went.has(k);if(on)count++;c+=`<span style="padding:7px 0;border-radius:99px;${on?'background:var(--grad);color:#0c1716;font-weight:600':k===today()?'box-shadow:inset 0 0 0 1px var(--acc)':''}"${on?' aria-label="'+d+', getraind"':''}>${d}</span>`}
-return`<div class="card"><div class="row between"><button class="small" data-a="calprev" aria-label="Vorige maand">‹</button><h3>${m.toLocaleDateString('nl-BE',{month:'long',year:'numeric'})}</h3><button class="small" data-a="calnext" aria-label="Volgende maand">›</button></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:10px">${['ma','di','wo','do','vr','za','zo'].map(x=>`<span class="mut">${x}</span>`).join('')}${c}</div><div class="mut" style="margin-top:10px">${count} ${count===1?'dag':'dagen'} getraind deze maand</div></div>`}
+for(let d=1;d<=len;d++){const k=iso(new Date(m.getFullYear(),m.getMonth(),d)),on=went.has(k),note=!!kalTekst(k);if(on)count++;
+c+=`<button type="button" data-kal="${k}" aria-pressed="${k===sel}" aria-label="${kalDatum(k)}${on?', getraind':''}${note?', met notitie':''}" style="min-width:0;min-height:0;padding:6px 0 3px;border:0;border-radius:14px;line-height:1.2;${on?'background:var(--grad);color:#0c1716;font-weight:600':'background:transparent;color:inherit'};${k===sel?'box-shadow:0 0 0 2px var(--acc)':k===today()?'box-shadow:inset 0 0 0 1px var(--acc)':''}">${d}<span aria-hidden="true" style="display:block;height:8px;line-height:8px;font-size:14px">${note?'•':''}</span></button>`}
+return`<div class="card"><div class="row between"><button class="small" data-a="calprev" aria-label="Vorige maand">‹</button><h3>${m.toLocaleDateString('nl-BE',{month:'long',year:'numeric'})}</h3><button class="small" data-a="calnext" aria-label="Volgende maand">›</button></div><div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:10px">${['ma','di','wo','do','vr','za','zo'].map(x=>`<span class="mut">${x}</span>`).join('')}${c}</div><div class="mut" style="margin-top:10px">${count} ${count===1?'dag':'dagen'} getraind deze maand · • = notitie · tik op een dag</div>${dagPaneel(sel)}${komt()}</div>`}
+addEventListener('pagehide',()=>{if(kalTimer){clearTimeout(kalTimer);kalTimer=0;save()}});
+function kalBewaar(k,t){S.dagnotes=S.dagnotes||{};t.trim()?S.dagnotes[k]=t:delete S.dagnotes[k];const stip=document.querySelector(`button[aria-pressed][data-kal="${k}"] span`);if(stip)stip.textContent=t.trim()?'•':'';clearTimeout(kalTimer);kalTimer=setTimeout(()=>{kalTimer=0;save()},400)}
+document.addEventListener('input',e=>{if(e.target.id==='kalnote')kalBewaar(e.target.dataset.dag,e.target.value)});
+document.addEventListener('click',e=>{const d=e.target.closest('[data-kal]'),t=e.target.closest('[data-kaltag]');
+if(t){const v=document.getElementById('kalnote');v.value=(v.value?v.value.trimEnd()+'\n':'')+t.dataset.kaltag;kalBewaar(v.dataset.dag,v.value);return}
+if(!d)return;kalDag=d.dataset.kal;const x=new Date(kalDag+'T12:00'),n=new Date();calOff=(x.getFullYear()-n.getFullYear())*12+x.getMonth()-n.getMonth();const y=scrollY;render();scrollTo(0,y)});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='calprev')calOff--;if(a==='calnext')calOff++});
 function progress(){return`<h2>Groei</h2>${strength()}<details class="card"><summary><b>Bereken je 1RM</b><div class="mut">Het zwaarste gewicht dat je één keer kunt tillen</div></summary>${rmCard()}</details>`}
 let lsub='voeding';
@@ -498,25 +521,55 @@ const m={id:Date.now(),n,t:new Date().toLocaleTimeString('nl-BE',{hour:'2-digit'
 for(const[k]of MAC){m[k]=Math.max(0,Math.round(numNL(document.getElementById('f'+k).value)));d[k]=(d[k]||0)+m[k]}(d.meals=d.meals||[]).push(m);S.food[today()]=d}
 save();const y=scrollY;render();scrollTo(0,y)}
 if(x&&draft){const name=document.getElementById('own').value.trim().replace(/[<>&"]/g,'').slice(0,40);if(!name)return;let o=EX.find(q=>q.name.toLowerCase()===name.toLowerCase());if(!o){o={id:'own'+Date.now(),name,side:false};EX.push(o);(S.custom=S.custom||[]).push(o)}draft.items.push(it(o.id,3,10,0));commit();save();const y=scrollY;render();scrollTo(0,y)}});
-function jingle(){try{const c=jingle.c=jingle.c||new(window.AudioContext||window.webkitAudioContext)();c.resume();
-const out=c.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=12;out.connect(c.destination);const t=c.currentTime+.03;
-const buf=c.createBuffer(1,c.sampleRate*4,c.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=(b+.04*(Math.random()*2-1))/1.02;d[i]=b*3.5}
-const wit=c.createBuffer(1,c.sampleRate,c.sampleRate),w=wit.getChannelData(0);for(let i=0;i<w.length;i++)w[i]=Math.random()*2-1;
-const klap=(bron,type,f,start,duur,vol)=>{const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=bron;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(.001,start);g.gain.linearRampToValueAtTime(vol,start+.008);g.gain.exponentialRampToValueAtTime(.001,start+duur);s.connect(fl);fl.connect(g);g.connect(out);s.start(start);s.stop(start+duur)};
-klap(wit,'highpass',1800,t,.18,1.4);klap(wit,'bandpass',900,t+.07,.5,1.6);
-klap(buf,'lowpass',900,t+.1,3.2,2.5);klap(buf,'lowpass',350,t+.45,3,2.2);klap(wit,'lowpass',500,t+.8,1.4,.7)}catch(e){console.error(e)}}
-document.addEventListener('change',e=>{if(!e.target.matches('[data-crea]')||!e.target.checked||document.getElementById('flits'))return;try{if(localStorage.getItem('crea-flits')===today())return;localStorage.setItem('crea-flits',today())}catch(e){}jingle();const o=document.createElement('div');o.id='flits';o.setAttribute('role','status');o.innerHTML='<svg viewBox="0 0 100 200" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><path d="M62 0L22 108h26L30 200l52-118H54L84 0z"/></svg><b>Creatine binnen! ⚡️</b>';o.onclick=()=>o.remove();document.body.append(o);setTimeout(()=>o.remove(),3200)});
+function donder(c){try{if(!c){c=donder.c=donder.c||new(window.AudioContext||window.webkitAudioContext)();c.resume()}
+const sr=c.sampleRate,t=c.currentTime+.12;
+const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=4;comp.ratio.value=16;comp.attack.value=.002;comp.release.value=.3;comp.connect(c.destination);
+const uit=c.createGain();uit.gain.value=1.6;uit.connect(comp);
+/* galm: de donder kaatst na */
+const galm=c.createConvolver(),ir=c.createBuffer(2,sr*3,sr);for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
+galm.buffer=ir;const nat=c.createGain();nat.gain.value=.35;galm.connect(nat);nat.connect(uit);
+const ruis=(sec,bruin)=>{const b=c.createBuffer(1,sr*sec,sr),d=b.getChannelData(0);let v=0,rol=1,doel=1;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;if(bruin){v=(v+.02*w)/1.02;if(i%(sr>>3)===0)doel=.35+Math.random();rol+=(doel-rol)*.0005;d[i]=v*3.5*rol}else d[i]=w}return b};
+const klap=(buf,type,f,start,duur,vol,aan=.004)=>{const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=buf;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(.001,start);g.gain.linearRampToValueAtTime(vol,start+aan);g.gain.exponentialRampToValueAtTime(.001,start+duur);s.connect(fl);fl.connect(g);g.connect(uit);g.connect(galm);s.start(start);s.stop(start+duur)};
+const wit=ruis(1),bruin=ruis(6,true);
+/* scheurende knal */
+[0,.025,.06,.11,.19].forEach((d,i)=>klap(wit,'highpass',2500-i*350,t+d,.09+i*.03,1.8-i*.15,.001));
+klap(wit,'bandpass',800,t+.04,.7,2.2);klap(wit,'bandpass',1400,t+.45,.25,1.1);
+/* diepe dreun */
+const o=c.createOscillator(),og=c.createGain();o.frequency.setValueAtTime(110,t+.05);o.frequency.exponentialRampToValueAtTime(28,t+1.2);og.gain.setValueAtTime(.001,t+.05);og.gain.linearRampToValueAtTime(1.8,t+.08);og.gain.exponentialRampToValueAtTime(.001,t+1.6);o.connect(og);og.connect(uit);o.start(t+.05);o.stop(t+1.7);
+/* rollende nadonder */
+klap(bruin,'lowpass',1200,t+.08,2.2,2.6,.03);klap(bruin,'lowpass',380,t+.5,4.5,3,.25);klap(bruin,'lowpass',160,t+1.2,4.2,2.8,.5)}catch(e){console.error(e)}}
+/* een grillige straal: telkens het midden verschuiven */
+function straal(x1,y1,x2,y2,uitw){let p=[[x1,y1],[x2,y2]];for(let n=0;n<7;n++){const q=[p[0]];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i];q.push([(a[0]+b[0])/2+(Math.random()-.5)*uitw,(a[1]+b[1])/2+(Math.random()-.5)*uitw*.35],b)}p=q;uitw*=.55}return p}
+function bliksem(){const o=document.createElement('div');o.id='flits';o.setAttribute('role','status');o.innerHTML='<canvas aria-hidden="true"></canvas><b>Creatine binnen! ⚡️</b>';o.onclick=()=>o.remove();document.body.append(o);setTimeout(()=>o.remove(),3600);
+const cv=o.querySelector('canvas'),g=cv.getContext&&cv.getContext('2d');if(!g)return;const W=innerWidth,H=innerHeight,r=Math.min(devicePixelRatio||1,2);cv.width=W*r;cv.height=H*r;g.scale(r,r);
+const rustig=window.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
+const maak=()=>{const eind=W*(.35+Math.random()*.3),hoofd=straal(W*(.3+Math.random()*.4),-10,eind,H*.86,W*.42),takken=[];for(let i=0;i<9;i++){const[x,y]=hoofd[8+Math.floor(Math.random()*(hoofd.length*.75))],kant=Math.random()<.5?-1:1;takken.push(straal(x,y,x+kant*W*(.08+Math.random()*.3),y+H*(.05+Math.random()*.2),W*.12))}return{hoofd,takken,eind}};
+const lijn=(p,breed,a,deel)=>{const n=Math.max(2,Math.floor(p.length*deel));for(const[w,k,blur]of[[breed*3.2,`rgba(120,150,255,${a*.35})`,40],[breed*1.5,`rgba(200,215,255,${a*.8})`,18],[breed*.7,`rgba(255,255,255,${a})`,8]]){g.beginPath();g.moveTo(...p[0]);for(let i=1;i<n;i++)g.lineTo(...p[i]);g.lineWidth=w;g.strokeStyle=k;g.shadowColor='#9fb4ff';g.shadowBlur=blur;g.stroke()}};
+let vorm=maak(),tweede=false;const start=performance.now();g.lineCap=g.lineJoin='round';
+const teken=nu=>{if(!o.isConnected){document.body.style.translate='';return}const s=rustig?.3:(nu-start)/1000;
+if(s>.55&&!tweede&&!rustig){tweede=true;vorm=maak()}
+g.clearRect(0,0,W,H);
+/* aanloop, inslag, uitdoven, tweede inslag */
+const deel=Math.min(1,s/.12),kracht=rustig?1:s<.12?.55:s<.55?Math.max(0,1-(s-.12)/.38):Math.max(0,1-(s-.55)/.75);
+const flits=rustig?0:s>=.12&&s<.55?Math.max(0,.9-(s-.12)*4):s>=.55?Math.max(0,.6-(s-.55)*2.5):0;
+if(flits){g.fillStyle=`rgba(225,232,255,${flits})`;g.fillRect(0,0,W,H)}
+if(kracht){const flikker=rustig?1:.75+Math.random()*.25;lijn(vorm.hoofd,5,kracht*flikker,deel);if(deel===1){vorm.takken.forEach(t=>lijn(t,2,kracht*flikker*.7,1));
+const gl=g.createRadialGradient(vorm.eind,H*.86,0,vorm.eind,H*.86,W*.6);gl.addColorStop(0,`rgba(255,255,255,${kracht})`);gl.addColorStop(.25,`rgba(150,175,255,${kracht*.5})`);gl.addColorStop(1,'rgba(150,175,255,0)');g.shadowBlur=0;g.fillStyle=gl;g.fillRect(0,0,W,H)}}
+if(!rustig&&s>.12&&s<.6){const m=(1-(s-.12)/.48)*14;document.body.style.translate=`${(Math.random()-.5)*m}px ${(Math.random()-.5)*m}px`}else document.body.style.translate='';
+if(!rustig&&s<1.4)requestAnimationFrame(teken);else if(!rustig){document.body.style.translate='';g.clearRect(0,0,W,H)}};
+requestAnimationFrame(teken)}
+document.addEventListener('change',e=>{if(!e.target.matches('[data-crea]')||!e.target.checked||document.getElementById('flits'))return;donder();navigator.vibrate?.([60,40,300]);bliksem()});
 
 function render(){const done=P().done;$('#nav').hidden=!done;
 applyTheme();$('#view').innerHTML=!done?onboarding():tab==='prog'?progress():tab==='res'?results():tab==='lijf'?lijfView():tab==='wo'?(session&&inSession||draft?workouts():workoutTab()):tab==='prof'?profileView():homeView();
 const IC={lijf:'M3 17l6-6 4 4 8-8M15 7h6v6',work:'M3 11l9-8 9 8M5 10v10h14V10',res:'M8 4h8v4H8zM8 6H5v15h14V6h-3M9 13h6M9 17h6',prog:'M5 20v-7M12 20V4M19 20v-10',help:'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01',notes:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',crea:'M20 6L9 17l-5-5',wo:'M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10',prof:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 7 0 0 1 16 0'};
 $('#nav').innerHTML=[['work','Home'],['wo','Workout'],['res','Logboek'],['prog','Groei'],['lijf','Progressie'],['prof','Profiel']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>${l}</button>`).join('')+`<button onclick="document.getElementById('chatbtn').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>`}
 
-let tEnd=0,tInt=0,ac=null;
+let tEnd=0,tInt=0,tRest=0,ac=null;
 function beep(){try{const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=880;g.gain.value=.2;o.start();o.stop(ac.currentTime+.5)}catch(e){}navigator.vibrate?.(300)}
 function tick(){const l=Math.ceil((tEnd-Date.now())/1000);if(l<=0){clearInterval(tInt);beep();$('#tt').textContent='Aan de slag!';tInt=setTimeout(stopTimer,4000);return}$('#tt').textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0')}
-function stopTimer(){clearInterval(tInt);clearTimeout(tInt);$('#timer').hidden=true}
-function startTimer(s){stopTimer();try{ac=ac||new AudioContext();ac.resume()}catch(e){}tEnd=Date.now()+s*1000;const t=$('#timer');t.hidden=false;t.innerHTML='<div class="row between"><div>Rust<br><b id="tt"></b></div><div class="row"><button class="small" data-a="more">+15 s</button><button class="small" data-a="skip">Sla over</button></div></div>';tick();tInt=setInterval(tick,250)}
+function stopTimer(){tRest=0;clearInterval(tInt);clearTimeout(tInt);$('#timer').hidden=true}
+function startTimer(s){stopTimer();try{ac=ac||new AudioContext();ac.resume()}catch(e){}tEnd=Date.now()+s*1000;const t=$('#timer');t.hidden=false;t.innerHTML='<div class="row between"><div>Rust<br><b id="tt"></b></div><div class="row"><button class="small" data-a="more">+15 s</button><button class="small" id="tp" data-a="rustpauze">Pauze</button><button class="small" data-a="skip">Sla over</button></div></div>';tick();tInt=setInterval(tick,250)}
 
 function commit(){clearTimeout(later);if(!draft||(draft.isNew&&!draft.items.length))return;
 const{isNew,...w}=JSON.parse(JSON.stringify(draft));w.name=w.name.trim()||'Nieuwe workout';w.rest=Math.round(num(w.rest))||120;
@@ -524,7 +577,9 @@ w.items=w.items.map(i=>({...it(i.e,Math.min(20,Math.max(1,Math.round(num(i.s))))
 const k=S.workouts.findIndex(x=>x.id===w.id);k<0?S.workouts.push(w):S.workouts[k]=w;delete draft.isNew;save()}
 const autosave=()=>{clearTimeout(later);later=setTimeout(commit,600)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,y=scrollY;
-if(a==='more'){tEnd+=15000;return}if(a==='skip'){stopTimer();return}
+if(a==='more'){if(tRest){tRest+=15000;tEnd=Date.now()+tRest;tick()}else tEnd+=15000;return}
+if(a==='rustpauze'){if(tRest){tEnd=Date.now()+tRest;tRest=0;b.textContent='Pauze';tick();tInt=setInterval(tick,250)}else if(tEnd>Date.now()){tRest=tEnd-Date.now();clearInterval(tInt);b.textContent='Hervat'}return}
+if(a==='pauze'&&session){if(session.pause)hervat();else{session.pause=Date.now();stopTimer()}keep();render();scrollTo(0,y);return}if(a==='skip'){stopTimer();return}
 if(a==='tab'){commit();if(v===tab){inSession=false;draft=null}tab=v;pmsg='';calOff=0;if(v==='prof')fill();render();scrollTo(0,0);return}
 if(a==='back'){commit();draft=null;inSession=false;render();scrollTo(0,0);return}
 if(a==='begin'||a==='saveprof'){const m=saveProfile(ob);if(m){$('#err').textContent=m;return}fill();if(a==='begin'){tab='work';render();scrollTo(0,0);return}pmsg='Profiel bewaard.'}
@@ -541,10 +596,10 @@ if(a==='delbody'){if(b.textContent!=='Zeker?'){b.textContent='Zeker?';return}con
 if(a==='resume'){bezig='';inSession=true;tab='wo';}
 if(a==='start'){if(vanMap(v)&&!session)succes(isZ(v));const kies=S.workouts.find(x=>x.id===v);if(!session&&kies&&!kies.items.length){draft=JSON.parse(JSON.stringify(kies));tab='wo';render();scrollTo(0,0);return}
 bezig=session&&session.id!==v?'Je hebt nog een training bezig. Rond die eerst af of annuleer ze, dan kun je een andere starten.':'';inSession=true;if(!session){const w=S.workouts.find(x=>x.id===v);session={id:w.id,name:w.name,rest:w.rest,t:Date.now(),items:w.items.map(i=>{const p=overload(w,i);return{e:i.e,tip:p.tip,rest:restFor(w,i.e),goal:i.range?`${i.s} × ${i.range} herh. · RIR ${i.rir}`:'',sets:[...Array.from({length:i.u||0},(_,k)=>({w:i.uw||0,r:i.r,done:false,u:true,n:k+1})),...Array.from({length:i.s},(_,k)=>({w:i.w,r:i.r,done:false,n:k+1}))].flatMap(x=>ex(i.e).side?[{...x,side:'L'},{...x,side:'R'}]:[x]).map(x=>x.u?x:{...x,...p.sets[(x.side||'')+x.n]})}})}}tab='wo';draft=null;keep();render();scrollTo(0,0);return}
-if(a==='set'){const[n,m]=v.split('-'),s=session.items[n].sets[m];s.done=!s.done;if(s.done&&s.side!=='L')startTimer(session.items[n].rest||session.rest)}
+if(a==='set'){const[n,m]=v.split('-'),s=session.items[n].sets[m];s.done=!s.done;if(s.done)hervat();if(s.done&&s.side!=='L')startTimer(session.items[n].rest||session.rest)}
 if(a==='stop'){if(b.textContent!=='Zeker? Tik nog eens'){b.textContent='Zeker? Tik nog eens';return}session=null;inSession=false;stopTimer()}
 if(a==='finish'){const done=session.items.flatMap(i=>i.sets.filter(s=>s.done).map(s=>({...s,e:i.e})));if(!done.some(s=>!s.u&&Math.round(num(s.r)))){$('#err').textContent='Vink eerst minstens één werkset af en vul de herhalingen in.';return}
-const min=Math.max(1,Math.min(180,Math.round((Date.now()-session.t)/60000)));
+const min=Math.max(1,Math.min(180,Math.round(duur()/60000)));
 const sets={};for(const s of done){const r=Math.round(num(s.r));if(s.u||!r)continue;const k=s.e+(s.side?':'+s.side:'');(sets[k]=sets[k]||[]).push({w:num(s.w),r,n:s.n})}
 S.log.push({wid:session.id,id:Date.now(),sets,d:today(),name:session.name,min,kcal:Math.round(5*(last('w')||75)*min/60),vol:Math.round(done.reduce((t,s)=>t+(s.u||s.e==='run'||s.e==='plank'?0:num(s.w)*num(s.r)),0))});const wo=S.workouts.find(x=>x.id===session.id);if(wo)for(const i of wo.items){const mine=done.filter(d=>d.e===i.e),s=mine.filter(d=>!d.u).pop(),o=mine.filter(d=>d.u).pop();if(s)i.w=num(s.w);if(o)i.uw=num(o.w)}
 session=null;stopTimer();tab='res';keep();save();render();scrollTo(0,0);return}
@@ -758,5 +813,5 @@ new MutationObserver(teken).observe(nav,{childList:true});
 new MutationObserver(()=>{if(!chat.hidden){aantal=0;teken()}tel()}).observe(chat,{attributes:true,attributeFilter:['hidden']});
 document.addEventListener('visibilitychange',tel);setInterval(tel,10000);tel()})();
 </script>
-<style>#flits{position:fixed;inset:0;z-index:40;background:#05060fe6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;animation:flits 3.2s forwards}#flits svg{width:80%;height:65%;fill:#ffe94a;filter:drop-shadow(0 0 18px #fff38a);animation:inslag .35s ease-in}#flits b{color:#fff;font-size:28px}@keyframes flits{0%,9%{background:#05060fe6}11%{background:#fff}22%,80%{background:#05060fe6;opacity:1}100%{opacity:0}}@keyframes inslag{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}@media(prefers-reduced-motion:reduce){#flits,#flits svg{animation:none}}</style>
+<style>#flits{position:fixed;inset:0;z-index:60;background:#03040ceb;animation:flitsweg 3.6s forwards}#flits canvas{position:absolute;inset:0;width:100%;height:100%}#flits b{position:absolute;left:0;right:0;bottom:22%;text-align:center;color:#fff;font-size:30px;text-shadow:0 0 16px #8fa8ff,0 2px 4px #000;opacity:0;animation:binnen .4s .7s forwards}@keyframes flitsweg{0%,85%{opacity:1}100%{opacity:0}}@keyframes binnen{to{opacity:1}}</style>
 </body></html>
