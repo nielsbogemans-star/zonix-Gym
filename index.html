@@ -493,8 +493,10 @@ if(t){const v=document.getElementById('kalnote');v.value=(v.value?v.value.trimEn
 if(!d)return;kalDag=d.dataset.kal;const x=new Date(kalDag+'T12:00'),n=new Date();calOff=(x.getFullYear()-n.getFullYear())*12+x.getMonth()-n.getMonth();const y=scrollY;render();scrollTo(0,y)});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='calprev')calOff--;if(a==='calnext')calOff++});
 function progress(){return`<h2>Groei</h2>${strength()}<details class="card"><summary><b>Bereken je 1RM</b><div class="mut">Het zwaarste gewicht dat je één keer kunt tillen</div></summary>${rmCard()}</details>`}
-let lsub='voeding';
-const lijfView=()=>`<h2>Progressie</h2><div class="seg">${[['voeding','Voeding'],['lichaam','Lichaam']].map(([k,l])=>`<button class="${lsub===k?'on':''}" data-lsub="${k}">${l}</button>`).join('')}</div><div style="height:10px"></div>${lsub==='voeding'?eten()+foodView():weightView()+`<div class="card"><h3>Spiermassa: ${last('m')||'–'} kg</h3><input id="bw" hidden><label for="bm">Nieuwe meting (kg)</label><input id="bm" inputmode="decimal"><div id="merr" class="mut" role="alert"></div><button class="pri" data-a="body" style="margin-top:8px">Bewaar</button>${chart('m')}</div>`}`;
+let lsub='voeding',psub='res';
+const progView=()=>`<h2>Progressie</h2><div class="seg">${[['res','Mijn resultaten'],['groei','Groei']].map(([k,l])=>`<button class="${psub===k?'on':''}" data-psub="${k}">${l}</button>`).join('')}</div><div style="height:10px"></div>${(psub==='res'?results():progress()).replace(/<h2>[^<]*<\/h2>/,'')}`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-psub]');if(b){psub=b.dataset.psub;render()}});
+const lijfView=()=>`<h2>Logboek</h2><div class="seg">${[['voeding','Voeding'],['lichaam','Lichaam']].map(([k,l])=>`<button class="${lsub===k?'on':''}" data-lsub="${k}">${l}</button>`).join('')}</div><div style="height:10px"></div>${lsub==='voeding'?eten()+foodView():weightView()+`<div class="card"><h3>Spiermassa: ${last('m')||'–'} kg</h3><input id="bw" hidden><label for="bm">Nieuwe meting (kg)</label><input id="bm" inputmode="decimal"><div id="merr" class="mut" role="alert"></div><button class="pri" data-a="body" style="margin-top:8px">Bewaar</button>${chart('m')}</div>`}`;
 const MAC=[['k','Calorieën','kcal','kcal'],['p','Eiwit','g','protein'],['c','Koolhydraten','g','carbs'],['v','Vet','g','fat']];
 let oudOpen=false;
 document.addEventListener('toggle',e=>{if(e.target.id==='oud')oudOpen=e.target.open},true);
@@ -561,9 +563,9 @@ requestAnimationFrame(teken)}
 document.addEventListener('change',e=>{if(!e.target.matches('[data-crea]')||!e.target.checked||document.getElementById('flits'))return;donder();navigator.vibrate?.([60,40,300]);bliksem()});
 
 function render(){const done=P().done;$('#nav').hidden=!done;
-applyTheme();$('#view').innerHTML=!done?onboarding():tab==='prog'?progress():tab==='res'?results():tab==='lijf'?lijfView():tab==='wo'?(session&&inSession||draft?workouts():workoutTab()):tab==='prof'?profileView():homeView();
+applyTheme();$('#view').innerHTML=!done?onboarding():tab==='res'?lijfView():tab==='lijf'?progView():tab==='wo'?(session&&inSession||draft?workouts():workoutTab()):tab==='prof'?profileView():homeView();
 const IC={lijf:'M3 17l6-6 4 4 8-8M15 7h6v6',work:'M3 11l9-8 9 8M5 10v10h14V10',res:'M8 4h8v4H8zM8 6H5v15h14V6h-3M9 13h6M9 17h6',prog:'M5 20v-7M12 20V4M19 20v-10',help:'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01',notes:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',crea:'M20 6L9 17l-5-5',wo:'M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10',prof:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 7 0 0 1 16 0'};
-$('#nav').innerHTML=[['work','Home'],['wo','Workout'],['res','Logboek'],['prog','Groei'],['lijf','Progressie'],['prof','Profiel']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>${l}</button>`).join('')+`<button onclick="document.getElementById('chatbtn').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>`}
+$('#nav').innerHTML=[['work','Home'],['wo','Workout'],['res','Logboek'],['lijf','Progressie'],['prof','Profiel']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>${l}</button>`).join('')+`<button onclick="document.getElementById('chatbtn').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>`}
 
 let tEnd=0,tInt=0,tRest=0,ac=null;
 function beep(){try{const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=880;g.gain.value=.2;o.start();o.stop(ac.currentTime+.5)}catch(e){}navigator.vibrate?.(300)}
@@ -590,7 +592,7 @@ if(a==='go')started=true;
 if(a==='theme'){S.theme=v;save()}
 if(a==='bg'){S.bg=v;save()}
 if(a==='sub'){sub=v;pmsg=''}
-if(a==='weighgo'){tab='lijf';lsub='lichaam';render();scrollTo(0,0);return}
+if(a==='weighgo'){tab='res';lsub='lichaam';render();scrollTo(0,0);return}
 if(a==='weigh'){const w=num($('#pw').value);if(w<25||w>350){$('#err').textContent='Vul je gewicht in kilogram in, bv. 72,5.';return}let r=S.body.find(x=>x.d===today());if(!r){r={d:today(),w:0,m:0};S.body.push(r)}r.w=w;save()}
 if(a==='delbody'){if(b.textContent!=='Zeker?'){b.textContent='Zeker?';return}const r=S.body.find(x=>x.d===v);if(r){r.w=0;if(!r.m)S.body=S.body.filter(x=>x!==r)}save()}
 if(a==='resume'){bezig='';inSession=true;tab='wo';}
@@ -602,7 +604,7 @@ if(a==='finish'){const done=session.items.flatMap(i=>i.sets.filter(s=>s.done).ma
 const min=Math.max(1,Math.min(180,Math.round(duur()/60000)));
 const sets={};for(const s of done){const r=Math.round(num(s.r));if(s.u||!r)continue;const k=s.e+(s.side?':'+s.side:'');(sets[k]=sets[k]||[]).push({w:num(s.w),r,n:s.n})}
 S.log.push({wid:session.id,id:Date.now(),sets,d:today(),name:session.name,min,kcal:Math.round(5*(last('w')||75)*min/60),vol:Math.round(done.reduce((t,s)=>t+(s.u||s.e==='run'||s.e==='plank'?0:num(s.w)*num(s.r)),0))});const wo=S.workouts.find(x=>x.id===session.id);if(wo)for(const i of wo.items){const mine=done.filter(d=>d.e===i.e),s=mine.filter(d=>!d.u).pop(),o=mine.filter(d=>d.u).pop();if(s)i.w=num(s.w);if(o)i.uw=num(o.w)}
-session=null;stopTimer();tab='res';keep();save();render();scrollTo(0,0);return}
+session=null;stopTimer();tab='lijf';psub='res';keep();save();render();scrollTo(0,0);return}
 if(a==='group'){group=v;helpId=null}if(a==='help')helpId=helpId===v?null:v;
 if(a==='dellog'){if(b.textContent!=='Zeker?'){b.textContent='Zeker?';return}S.log.splice(+v,1);save()}
 if(a==='day'){commit();S.plan[+v]=S.plan[+v]===draft.id?'':draft.id;save()}
