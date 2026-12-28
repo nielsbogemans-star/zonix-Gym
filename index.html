@@ -601,7 +601,7 @@ body[data-bg=aurora]::after,body[data-bg=disco]::after{inset:-12%;animation:drif
 <div id="chat" hidden><div class="row" style="justify-content:flex-end"><button id="chatx" class="small">Sluiten</button></div>
 <div id="msgs" aria-live="polite"></div><div id="cerr" class="mut"></div>
 <div id="ckpop" hidden><div id="ckvak"><b>Kies je naamkleur</b><div id="ckleur"></div></div></div>
-<div class="row" style="margin-top:6px"><input id="ctext" class="grow" maxlength="498" placeholder="Typ een bericht" enterkeyhint="send" autocomplete="off"><button id="ckknop" type="button" class="small" aria-expanded="false"><i id="ckstip"></i>Kleur</button></div></div>
+<div class="row" style="margin-top:6px"><label id="cfotoknop" class="small" aria-label="Foto sturen" style="cursor:pointer;font-size:22px;margin:0" hidden>📷<input id="cfoto" type="file" accept="image/*" style="display:none"></label><input id="ctext" class="grow" maxlength="498" placeholder="Typ een bericht" enterkeyhint="send" autocomplete="off"><button id="ckknop" type="button" class="small" aria-expanded="false"><i id="ckstip"></i>Kleur</button></div></div>
 <script>
 /* Vul deze twee in vanuit je Supabase-project */
 const CHAT_URL='https://smdcembuplgmlaiqqvar.supabase.co', CHAT_KEY='sb_publishable_LuAETVEwD_6sysfmDvhmPQ_budfPvPj';
@@ -612,13 +612,28 @@ let kleur=0;try{kleur=Number(localStorage.getItem('chat-kleur'))||0}catch(e){}
 const toon=v=>{g('ckpop').hidden=!v;g('ckknop').setAttribute('aria-expanded',v)};g('ckknop').onclick=()=>toon(g('ckpop').hidden);g('ckpop').onclick=e=>{if(e.target.id==='ckpop')toon(false)};
 const kies=()=>{g('ckstip').style.background=KLEUREN[kleur]||KLEUREN[0];const box=g('ckleur');box.textContent='';KLEUREN.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Naamkleur '+(i+1));b.setAttribute('aria-pressed',i===kleur);b.style.cssText='width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:'+c+';border:3px solid '+(i===kleur?'#fff':'transparent');b.onclick=()=>{kleur=i;try{localStorage.setItem('chat-kleur',i)}catch(e){}kies();toon(false)};box.append(b)})};kies();
 const api=(q,o={})=>fetch(CHAT_URL+'/rest/v1/chat'+q,{...o,headers:{apikey:CHAT_KEY,'Content-Type':'application/json'}}).then(r=>{if(!r.ok)throw r.status;return r});
+let nieuw=true,mijn='';const fotos=new Map();
+let geheim='';try{geheim=localStorage.getItem('chat-geheim')||''}catch(e){}
+if(!geheim){geheim=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('chat-geheim',geheim)}catch(e){}}
+const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),x=>x.toString(16).padStart(2,'0')).join('');
+async function haal(){const basis='&text=not.like.%C2%A7*&order=id.desc&limit=100';
+if(nieuw){try{const grens=new Date(Date.now()-48*36e5).toISOString();return await(await api('?select=id,name,text,sleutel,heeft_foto&created_at=gte.'+grens+basis)).json()}catch(e){if(e!==400)throw e;nieuw=false}}
+return(await api('?select=id,name,text'+basis)).json()}
+async function toonFoto(id,img){try{if(!fotos.has(id)){const r=await(await api('?select=foto&id=eq.'+encodeURIComponent(id))).json();fotos.set(id,r[0]?.foto||'')}const f=fotos.get(id);if(f.startsWith('data:image/jpeg;base64,'))img.src=f}catch(e){img.alt='Foto laden mislukt'}}
+async function wis(id){try{await fetch(CHAT_URL+'/rest/v1/rpc/wis_bericht',{method:'POST',headers:{apikey:CHAT_KEY,'Content-Type':'application/json'},body:JSON.stringify({bid:String(id),geheim})}).then(r=>{if(!r.ok)throw r.status});fotos.delete(id);seen=null;await load()}catch(e){g('cerr').textContent='Wissen mislukt.'}}
 async function load(){if(!CHAT_URL){g('cerr').textContent='De chat is nog niet gekoppeld aan een server.';return}
-try{const list=await(await api('?select=id,name,text&text=not.like.%C2%A7*&order=id.desc&limit=100')).json();g('cerr').textContent='';
+try{mijn=mijn||await hash(geheim);const list=await haal();g('cerr').textContent='';g('cfotoknop').hidden=!nieuw;
 const key=list.map(m=>m.id).join();if(key===seen)return;seen=key;const box=g('msgs');box.textContent='';
-for(const m of list.reverse()){const d=document.createElement('div'),b=document.createElement('b');d.className='msg';const k=/\u2063([0-9a-n])$/.exec(m.text);b.textContent=m.name;if(k)b.style.color=KLEUREN[CODE.indexOf(k[1])];d.append(b,k?m.text.slice(0,-2):m.text);box.append(d)}box.scrollTop=box.scrollHeight}catch(e){g('cerr').textContent='Geen verbinding met de chat.'}}
-async function send(){const name=String(S.name||'').trim().slice(0,30),text=g('ctext').value.trim();if(!name||!text){g('cerr').textContent=name?'Typ eerst een bericht.':'Vul eerst je naam in bij Profiel.';return}
-if(!CHAT_URL)return load();if(bezigmet)return;bezigmet=true;
-try{await api('',{method:'POST',body:JSON.stringify({name,text:text+'\u2063'+(CODE[kleur]||'0')})});g('ctext').value='';await load()}catch(e){g('cerr').textContent='Versturen mislukt.'}bezigmet=false}
+for(const m of list.reverse()){const d=document.createElement('div'),b=document.createElement('b'),k=/\u2063([0-9a-n])$/.exec(m.text);d.className='msg';b.textContent=m.name;if(k)b.style.color=KLEUREN[CODE.indexOf(k[1])];d.append(b,k?m.text.slice(0,-2):m.text);
+if(m.heeft_foto){const img=document.createElement('img');img.alt='Foto';img.style.cssText='display:block;max-width:100%;border-radius:10px;margin-top:6px';img.onload=()=>{box.scrollTop=box.scrollHeight};d.append(img);toonFoto(m.id,img)}
+if(m.sleutel&&m.sleutel===mijn){const w=document.createElement('button');w.type='button';w.className='small';w.textContent='Wis';w.style.cssText='display:block;margin:6px 0 0 auto';w.onclick=()=>{if(w.textContent==='Wis'){w.textContent='Zeker?';return}wis(m.id)};d.append(w)}
+box.append(d)}box.scrollTop=box.scrollHeight}catch(e){g('cerr').textContent='Geen verbinding met de chat.'}}
+async function post(tekst,foto){const name=String(S.name||'').trim().slice(0,30);if(!name){g('cerr').textContent='Vul eerst je naam in bij Profiel.';return false}
+if(bezigmet)return false;bezigmet=true;let ok=false;
+try{const rij={name,text:tekst+'\u2063'+(CODE[kleur]||'0')};if(nieuw){rij.sleutel=mijn||await hash(geheim);if(foto)rij.foto=foto}await api('',{method:'POST',body:JSON.stringify(rij)});ok=true;await load()}catch(e){g('cerr').textContent='Versturen mislukt.'}bezigmet=false;return ok}
+async function send(){const text=g('ctext').value.trim();if(text&&await post(text))g('ctext').value=''}
+g('cfoto').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=URL.createObjectURL(f),img=new Image(),fout=()=>{URL.revokeObjectURL(url);g('cerr').textContent='Deze foto kon niet geopend worden.'};
+img.onload=()=>{const m=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*m);c.height=Math.round(img.height*m);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);g('cerr').textContent='Foto wordt verstuurd…';post('📷 Foto',c.toDataURL('image/jpeg',.7))};img.onerror=fout;img.src=url};
 g('chatbtn').onclick=()=>{g('chat').hidden=false;toon(false);load();clearInterval(t);t=setInterval(load,4000)};
 g('chatx').onclick=()=>{g('chat').hidden=true;clearInterval(t)};
 g('ctext').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send()}};})();
