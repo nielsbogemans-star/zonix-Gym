@@ -670,7 +670,7 @@ async function haal(){const basis='&text=not.like.%C2%A7*&order=id.desc&limit=10
 if(nieuw){try{const grens=new Date(Date.now()-48*36e5).toISOString();return await(await api('?select=id,name,text,sleutel,heeft_foto&created_at=gte.'+grens+basis)).json()}catch(e){if(e!==400)throw e;nieuw=false}}
 return(await api('?select=id,name,text'+basis)).json()}
 async function toonFoto(id,img){try{if(!fotos.has(id)){const r=await(await api('?select=foto&id=eq.'+encodeURIComponent(id))).json();fotos.set(id,r[0]?.foto||'')}const f=fotos.get(id);if(f.startsWith('data:image/jpeg;base64,'))img.src=f}catch(e){img.alt='Foto laden mislukt'}}
-async function wis(id){try{await fetch(CHAT_URL+'/rest/v1/rpc/wis_bericht',{method:'POST',headers:{apikey:CHAT_KEY,'Content-Type':'application/json'},body:JSON.stringify({bid:String(id),geheim})}).then(r=>{if(!r.ok)throw r.status});fotos.delete(id);seen=null;await load()}catch(e){g('cerr').textContent='Wissen mislukt.'}}
+async function wis(id){try{await fetch(CHAT_URL+'/rest/v1/rpc/wis_iedereen',{method:'POST',headers:{apikey:CHAT_KEY,'Content-Type':'application/json'},body:JSON.stringify({bid:String(id)})}).then(r=>{if(!r.ok)throw r.status});fotos.delete(id);seen=null;await load()}catch(e){g('cerr').textContent='Wissen mislukt.'}}
 function veeg(d,id){let x=0,y=0,dx=0,actief=false;d.style.touchAction='pan-y';d.style.userSelect=d.style.webkitUserSelect='none';
 const terug=()=>{actief=false;d.style.transition='transform .2s';d.style.transform='';d.style.borderColor=''};
 d.onpointerdown=e=>{if(e.target.closest('button'))return;x=e.clientX;y=e.clientY;dx=0;actief=true;d.style.transition=''};
@@ -693,7 +693,7 @@ try{mijn=mijn||await hash(geheim);const list=await haal();await deelFoto();g('ce
 const key=list.map(m=>m.id).join();if(key===seen||g('msgs').querySelector('.bevestig'))return;seen=key;const box=g('msgs');box.textContent='';
 for(const m of list.reverse()){const d=document.createElement('div'),b=document.createElement('b'),k=/\u2063([0-9a-n])$/.exec(m.text);d.className='msg';b.textContent=m.name;if(k)b.style.color=KLEUREN[CODE.indexOf(k[1])];const av=document.createElement('span');av.textContent=(m.name||'?')[0].toUpperCase();av.setAttribute('aria-hidden','true');av.style.cssText='display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#555;color:#fff;font-size:13px;margin-right:8px;vertical-align:middle';if(m.sleutel)toonAvatar(m.sleutel,av);d.append(av,b,k?m.text.slice(0,-2):m.text);
 if(m.heeft_foto){const img=document.createElement('img');img.alt='Foto';img.style.cssText='display:block;max-width:100%;border-radius:10px;margin-top:6px';img.onload=()=>{box.scrollTop=box.scrollHeight};d.append(img);toonFoto(m.id,img)}
-if(m.sleutel&&m.sleutel===mijn)veeg(d,m.id);
+veeg(d,m.id);
 box.append(d)}box.scrollTop=box.scrollHeight}catch(e){g('cerr').textContent='Geen verbinding met de chat.'}}
 async function post(tekst,foto){const name=String(S.name||'').trim().slice(0,30);if(!name){g('cerr').textContent='Vul eerst je naam in bij Profiel.';return false}
 if(bezigmet)return false;bezigmet=true;let ok=false;
