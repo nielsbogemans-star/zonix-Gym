@@ -41,7 +41,8 @@ nav button{flex:1;max-width:180px;border:0;color:var(--mut)}
 .y{background:var(--warm)!important;color:var(--onwarm)!important;border-color:var(--warm)!important}
 .r{background:var(--bad)!important;color:#fff!important;border-color:var(--bad)!important}
 .box{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;font-variant-numeric:tabular-nums}
-.setrow.done input{background:linear-gradient(160deg,var(--r1,#d92d3a),var(--r2,#8e0f1a));border-color:transparent;color:var(--onk,#fff);font-weight:700}
+.setrow.done input{background:var(--acc,#ff4d57)!important;border-color:transparent!important;color:var(--setink,#111)!important;-webkit-text-fill-color:var(--setink,#111);font-weight:700;opacity:1}
+#timer.elders{display:none!important}
 svg{display:block;width:100%;height:auto}
 .demo{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
 h2,h3,nav button,button.pri{font-family:var(--disp);text-transform:uppercase;letter-spacing:.03em}
@@ -200,7 +201,9 @@ const n=parseInt(c.slice(1),16),licht=.299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>
 for(const[k,v]of Object.entries({acc:c,acc2:end,grad:`linear-gradient(120deg,${c},${r2})`,r1:c,r2,onk:licht?'#111':'#fff'}))b.style.setProperty('--'+k,v)}
 const accentView=()=>`<div class="card"><h3 style="margin-bottom:10px">Kies je themakleur</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${ACCENTS.map((c,i)=>{const on=(S.accent||ACCENTS[0])===c;return`<button type="button" data-accent="${c}" aria-label="Themakleur ${i+1}" aria-pressed="${on}" style="width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:${c};border:3px solid ${on?'#fff':'transparent'};box-shadow:${on?'0 0 0 2px #000 inset':'none'}"></button>`}).join('')}</div></div>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-accent]');if(!b)return;S.accent=b.dataset.accent;save();const y=scrollY;render();scrollTo(0,y)});
-function applyTheme(){const id=themeId(),[,bg,card,line,acc,end]=THEMES[id],b=document.body;for(const[k,v]of Object.entries({bg,card,line,acc,grad:`linear-gradient(120deg,${acc},${end})`}))b.style.setProperty('--'+k,v);b.style.background=bg;b.style.setProperty('--acc2',end);b.dataset.bg=bgId();b.classList.toggle('feest',id==='kerst');const[,img,size]=BGS[bgId()];b.style.setProperty('--pat',img);b.style.setProperty('--pats',size);accent()}
+function applyTheme(){const id=themeId(),[,bg,card,line,acc,end]=THEMES[id],b=document.body;for(const[k,v]of Object.entries({bg,card,line,acc,grad:`linear-gradient(120deg,${acc},${end})`}))b.style.setProperty('--'+k,v);b.style.background=bg;b.style.setProperty('--acc2',end);b.dataset.bg=bgId();b.classList.toggle('feest',id==='kerst');const[,img,size]=BGS[bgId()];b.style.setProperty('--pat',img);b.style.setProperty('--pats',size);accent();
+/* donkere of witte cijfers, naargelang hoe licht de themakleur is (werkt ook op oudere gsm's) */
+const h=b.style.getPropertyValue('--acc').trim(),n=parseInt(h.slice(1),16),kan=v=>{v/=255;return v<=.04?v/12.92:((v+.055)/1.055)**2.4},l=.2126*kan(n>>16)+.7152*kan(n>>8&255)+.0722*kan(n&255);b.style.setProperty('--setink',l>.19?'#111':'#fff')}
 const C=p=>`color-mix(in srgb,var(--acc) ${p}%,transparent)`;
 /* naam, patroon, tegelgrootte */
 const C2=p=>`color-mix(in srgb,var(--acc2) ${p}%,transparent)`;
@@ -587,7 +590,7 @@ document.addEventListener('pointerup',e=>{if(e.target===netGekozen){e.preventDef
 document.addEventListener('mouseup',e=>{if(isGetal(e.target)&&e.target.selectionStart===0&&e.target.selectionEnd===e.target.value.length)e.preventDefault()});
 
 function render(){const done=P().done;$('#nav').hidden=!done;
-applyTheme();$('#view').innerHTML=!done?onboarding():tab==='res'?lijfView():tab==='lijf'?progView():tab==='wo'?(session&&inSession||draft?workouts():workoutTab()):tab==='prof'?profileView():homeView();
+applyTheme();$('#timer').classList.toggle('elders',!(tab==='wo'&&session&&inSession));$('#view').innerHTML=!done?onboarding():tab==='res'?lijfView():tab==='lijf'?progView():tab==='wo'?(session&&inSession||draft?workouts():workoutTab()):tab==='prof'?profileView():homeView();
 const IC={lijf:'M3 17l6-6 4 4 8-8M15 7h6v6',work:'M3 11l9-8 9 8M5 10v10h14V10',res:'M8 4h8v4H8zM8 6H5v15h14V6h-3M9 13h6M9 17h6',prog:'M5 20v-7M12 20V4M19 20v-10',help:'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01',notes:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',crea:'M20 6L9 17l-5-5',wo:'M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10',prof:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 7 0 0 1 16 0'};
 $('#nav').innerHTML=[['work','Home'],['wo','Workout'],['res','Logboek'],['lijf','Progressie'],['prof','Profiel']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>${l}</button>`).join('')+`<button onclick="document.getElementById('chatbtn').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>`}
 
