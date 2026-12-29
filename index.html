@@ -194,13 +194,13 @@ ${a.length?`<div class="card grad"><div class="mut">Verschil sinds je eerste weg
 /* naam, achtergrond, kaart, lijn, accent, verloop-einde */
 const THEMES={lime:['Rood','#0b0a0b','#1a181a','#332e31','#ff4d57','#a3121f'],mint:['Mint','#101012','#1c1c20','#303036','#8ff5d8','#cbc4ff'],oceaan:['Oceaan','#0a1220','#132033','#27405f','#7fd4ff','#9db4ff'],zonsondergang:['Zonsondergang','#1a100e','#2a1b18','#4a302a','#ffb26b','#ff8fb1'],roze:['Roze','#190f17','#291a26','#492f43','#ff9ed2','#d9b3ff'],bos:['Bos','#0d150f','#18241a','#2e4532','#b4ee7a','#6fe0b0'],grijs:['Zwart-wit','#000000','#121212','#2e2e2e','#ffffff','#bdbdbd'],kerst:['Kerst','#0b1a14','#14261e','#2c4a3b','#ffd97a','#ffb3a7']};
 const zohraOpen=()=>P().done&&tab==='wo'&&(session&&inSession?isZ(session.id):draft?isZ(draft.id):!!openMaps.zohra);
-const themeId=()=>zohraOpen()?'roze':'lime';
+const themeId=()=>zohraOpen()&&!S.accent?'roze':'lime'; /* roze alleen zolang je zelf geen kleur koos */
 const ACCENTS=['#ff4d57','#ff9ed2','#ffb26b','#ffd97a','#b4ee7a','#8ff5d8','#7fd4ff','#c9a7ff','#ffffff','#bdbdbd','#ff2d95','#e040fb','#8b5cf6','#4f6bff','#22d3ee','#14b8a6','#22c55e','#a3e635','#facc15','#ff8a3d','#ff5e3a','#e11d48','#d2a679','#ffc1d9'];
 /* Alle kleuren worden hier uitgerekend (zonder color-mix), zodat ook oudere iPhones ze tonen */
 const rgb=h=>{h=h.replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');const n=parseInt(h,16);return[n>>16,n>>8&255,n&255]};
 const meng=(a,b,p)=>{const x=rgb(a),y=rgb(b);return'#'+x.map((v,i)=>Math.round(v*p+y[i]*(1-p)).toString(16).padStart(2,'0')).join('')};
 function accent(){const b=document.body,st=b.style,zet=(k,v)=>st.setProperty('--'+k,v);for(const v of['--r1','--r2'])st.removeProperty(v);
-const eigen=ACCENTS.includes(S.accent)&&S.accent!==ACCENTS[0]&&!zohraOpen();
+const eigen=ACCENTS.includes(S.accent)&&S.accent!==ACCENTS[0];
 const acc=eigen?S.accent:st.getPropertyValue('--acc').trim(),card=st.getPropertyValue('--card').trim()||'#1a181a';
 const[r,g,bl]=rgb(acc),licht=.299*r+.587*g+.114*bl>140,onk=licht?'#111111':'#ffffff';
 if(acc!==ACCENTS[0]){const r2=meng(acc,'#000000',licht?.85:.65);zet('r1',acc);zet('r2',r2);if(eigen){zet('acc',acc);zet('acc2',meng(acc,'#000000',.65));zet('grad',`linear-gradient(120deg,${acc},${r2})`)}}
@@ -266,7 +266,7 @@ try{const l=JSON.parse(localStorage.getItem('ijzerclub'));if(l&&l.goals)S=migrat
 let chain=Promise.resolve(),saveNr=0;
 function loadCustom(){for(const o of S.custom||[])if(!ex(o.id))EX.push(o)}
 /* per onderdeel bijhouden wat op dit toestel veranderde, zodat alleen dat de accountgegevens overschrijft */
-const LIJSTEN={log:'id',workouts:'id',notes:'id',body:'d',custom:'id'},VELDEN=['dagnotes','plan','goals','profile','name','adj','adjGoal','adjDate','theme','bg','rankKg','sent','uid','shared','vast'];
+const LIJSTEN={log:'id',workouts:'id',notes:'id',body:'d',custom:'id'},VELDEN=['accent','dagnotes','plan','goals','profile','name','adj','adjGoal','adjDate','theme','bg','rankKg','sent','uid','shared','vast'];
 function plat(s){const m=new Map();for(const[n,k]of Object.entries(LIJSTEN))for(const x of s[n]||[])m.set(n+'|'+(x[k]??JSON.stringify(x)),JSON.stringify(x));
 for(const[d,v]of Object.entries(s.food||{}))m.set('food|'+d,JSON.stringify(v));for(const d of s.creatine||[])m.set('creatine|'+d,'1');
 for(const v of VELDEN)if(s[v]!==undefined&&s[v]!==''&&!(v==='profile'&&!s[v].done))m.set('veld|'+v,JSON.stringify(s[v]));
@@ -815,7 +815,10 @@ body #feestje{position:fixed;inset:0;z-index:30;border:0;border-radius:0;backgro
 #feestje span{font-size:96px}#feestje b{font-size:26px}#feestje small{color:#aaa;margin-top:16px}
 </style>
 <style>
-body #snow{height:calc(34px + env(safe-area-inset-bottom,0px));opacity:.85}
+#snow,body.winter #snow{display:none}
+/* de foto loopt door tot helemaal onderaan, ook achter de home-streep */
+body::after,body[data-bg]::after{bottom:auto;height:100vh;height:100lvh;min-height:calc(100% + env(safe-area-inset-bottom,0px))}
+body::before{height:110px;background:linear-gradient(transparent,#0009)}
 body .seg{flex-wrap:nowrap;gap:4px}body .seg button{padding:9px 2px;font-size:12px;min-width:0}
 body:has(.splash) div:has(> .logo){display:none}
 </style>
