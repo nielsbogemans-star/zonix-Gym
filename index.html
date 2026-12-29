@@ -41,7 +41,9 @@ nav button{flex:1;max-width:180px;border:0;color:var(--mut)}
 .y{background:var(--warm)!important;color:var(--onwarm)!important;border-color:var(--warm)!important}
 .r{background:var(--bad)!important;color:#fff!important;border-color:var(--bad)!important}
 .box{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;font-variant-numeric:tabular-nums}
-.setrow.done input{border-color:var(--acc)}
+.setrow.done{background:#2fbf7138;border-radius:14px;box-shadow:0 0 0 4px #2fbf7138}
+.setrow.done input,.setrow.done button{background:#2fbf71;border-color:#2fbf71;color:#06210f;font-weight:700}
+.setrow.done b{color:#5ee59b}
 svg{display:block;width:100%;height:auto}
 .demo{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}
 h2,h3,nav button,button.pri{font-family:var(--disp);text-transform:uppercase;letter-spacing:.03em}
@@ -578,6 +580,13 @@ if(!rustig&&s>.12&&s<.6){const m=(1-(s-.12)/.48)*14;document.body.style.translat
 if(!rustig&&s<1.4)requestAnimationFrame(teken);else if(!rustig){document.body.style.translate='';g.clearRect(0,0,W,H)}};
 requestAnimationFrame(teken)}
 document.addEventListener('change',e=>{if(!e.target.matches('[data-crea]')||!e.target.checked||document.getElementById('flits'))return;donder();navigator.vibrate?.([60,40,300]);bliksem()});
+
+/* tik op een getalveld: alles is geselecteerd, dus je typt er meteen over */
+const isGetal=t=>t.matches?.('input[inputmode=decimal],input[inputmode=numeric]');
+let netGekozen=null;
+document.addEventListener('focusin',e=>{const t=e.target;if(!isGetal(t))return;netGekozen=t;setTimeout(()=>{if(document.activeElement===t)t.setSelectionRange(0,t.value.length)},30)});
+document.addEventListener('pointerup',e=>{if(e.target===netGekozen){e.preventDefault();netGekozen.setSelectionRange(0,netGekozen.value.length);netGekozen=null}});
+document.addEventListener('mouseup',e=>{if(isGetal(e.target)&&e.target.selectionStart===0&&e.target.selectionEnd===e.target.value.length)e.preventDefault()});
 
 function render(){const done=P().done;$('#nav').hidden=!done;
 applyTheme();$('#view').innerHTML=!done?onboarding():tab==='res'?lijfView():tab==='lijf'?progView():tab==='wo'?(session&&inSession||draft?workouts():workoutTab()):tab==='prof'?profileView():homeView();
