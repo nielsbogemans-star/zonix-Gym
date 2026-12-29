@@ -681,10 +681,17 @@ const t=document.createElement('span');t.className='grow';t.textContent='Bericht
 const knop=(n,f)=>{const k=document.createElement('button');k.type='button';k.className='small';k.textContent=n;k.onclick=f;return k};
 const ja=knop('Verwijder',()=>{v.remove();wis(id)});ja.style.cssText='background:#c4303a;color:#fff';
 v.append(t,knop('Annuleer',()=>{v.remove();load()}),ja);d.append(v);v.scrollIntoView({block:'nearest'})}
+const pfs=new Map();let pfBezig=false;
+const geldig=f=>String(f||'').startsWith('data:image/jpeg;base64,');
+const klein=src=>new Promise(res=>{if(!String(src||'').startsWith('data:image/'))return res('');const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const m=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,96,96);res(c.toDataURL('image/jpeg',.7))};i.onerror=()=>res('');i.src=src});
+const laatste=async k=>(await(await api('?select=foto&text=eq.'+encodeURIComponent('§p')+'&sleutel=eq.'+encodeURIComponent(k)+'&order=id.desc&limit=1')).json())[0]?.foto||'';
+async function deelFoto(){const name=String(S.name||'').trim().slice(0,30);if(!nieuw||!name||pfBezig)return;pfBezig=true;
+try{const f=await klein(P().photo);if(pfs.get(mijn)!==f){if(await laatste(mijn)!==f){const rij={name,text:'§p',sleutel:mijn};if(f)rij.foto=f;await api('',{method:'POST',body:JSON.stringify(rij)})}pfs.set(mijn,f)}}catch(e){}pfBezig=false}
+async function toonAvatar(k,el){try{if(!pfs.has(k))pfs.set(k,laatste(k));const f=await pfs.get(k);if(geldig(f)){el.textContent='';el.style.background='center/cover url("'+f+'")'}}catch(e){pfs.delete(k)}}
 async function load(){if(!CHAT_URL){g('cerr').textContent='De chat is nog niet gekoppeld aan een server.';return}
-try{mijn=mijn||await hash(geheim);const list=await haal();g('cerr').textContent='';g('cfotoknop').hidden=!nieuw;
+try{mijn=mijn||await hash(geheim);const list=await haal();await deelFoto();g('cerr').textContent='';g('cfotoknop').hidden=!nieuw;
 const key=list.map(m=>m.id).join();if(key===seen||g('msgs').querySelector('.bevestig'))return;seen=key;const box=g('msgs');box.textContent='';
-for(const m of list.reverse()){const d=document.createElement('div'),b=document.createElement('b'),k=/\u2063([0-9a-n])$/.exec(m.text);d.className='msg';b.textContent=m.name;if(k)b.style.color=KLEUREN[CODE.indexOf(k[1])];d.append(b,k?m.text.slice(0,-2):m.text);
+for(const m of list.reverse()){const d=document.createElement('div'),b=document.createElement('b'),k=/\u2063([0-9a-n])$/.exec(m.text);d.className='msg';b.textContent=m.name;if(k)b.style.color=KLEUREN[CODE.indexOf(k[1])];const av=document.createElement('span');av.textContent=(m.name||'?')[0].toUpperCase();av.setAttribute('aria-hidden','true');av.style.cssText='display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#555;color:#fff;font-size:13px;margin-right:8px;vertical-align:middle';if(m.sleutel)toonAvatar(m.sleutel,av);d.append(av,b,k?m.text.slice(0,-2):m.text);
 if(m.heeft_foto){const img=document.createElement('img');img.alt='Foto';img.style.cssText='display:block;max-width:100%;border-radius:10px;margin-top:6px';img.onload=()=>{box.scrollTop=box.scrollHeight};d.append(img);toonFoto(m.id,img)}
 if(m.sleutel&&m.sleutel===mijn)veeg(d,m.id);
 box.append(d)}box.scrollTop=box.scrollHeight}catch(e){g('cerr').textContent='Geen verbinding met de chat.'}}
@@ -694,7 +701,7 @@ try{const rij={name,text:tekst+'\u2063'+(CODE[kleur]||'0')};if(nieuw){rij.sleute
 async function send(){const text=g('ctext').value.trim();if(text&&await post(text))g('ctext').value=''}
 g('cfoto').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=URL.createObjectURL(f),img=new Image(),fout=()=>{URL.revokeObjectURL(url);g('cerr').textContent='Deze foto kon niet geopend worden.'};
 img.onload=()=>{const m=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*m);c.height=Math.round(img.height*m);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);g('cerr').textContent='Foto wordt verstuurd…';post('📷 Foto',c.toDataURL('image/jpeg',.7))};img.onerror=fout;img.src=url};
-g('chatbtn').onclick=()=>{g('chat').hidden=false;toon(false);load();clearInterval(t);t=setInterval(load,4000)};
+g('chatbtn').onclick=()=>{pfs.clear();seen='';g('chat').hidden=false;toon(false);load();clearInterval(t);t=setInterval(load,4000)};
 g('chatx').onclick=()=>{g('chat').hidden=true;clearInterval(t)};
 g('ctext').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send()}};})();
 </script>
