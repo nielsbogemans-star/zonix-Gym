@@ -194,7 +194,13 @@ ${a.length?`<div class="card grad"><div class="mut">Verschil sinds je eerste weg
 const THEMES={lime:['Rood','#0b0a0b','#1a181a','#332e31','#ff4d57','#a3121f'],mint:['Mint','#101012','#1c1c20','#303036','#8ff5d8','#cbc4ff'],oceaan:['Oceaan','#0a1220','#132033','#27405f','#7fd4ff','#9db4ff'],zonsondergang:['Zonsondergang','#1a100e','#2a1b18','#4a302a','#ffb26b','#ff8fb1'],roze:['Roze','#190f17','#291a26','#492f43','#ff9ed2','#d9b3ff'],bos:['Bos','#0d150f','#18241a','#2e4532','#b4ee7a','#6fe0b0'],grijs:['Zwart-wit','#000000','#121212','#2e2e2e','#ffffff','#bdbdbd'],kerst:['Kerst','#0b1a14','#14261e','#2c4a3b','#ffd97a','#ffb3a7']};
 const zohraOpen=()=>P().done&&tab==='wo'&&(session&&inSession?isZ(session.id):draft?isZ(draft.id):!!openMaps.zohra);
 const themeId=()=>zohraOpen()?'roze':'lime';
-function applyTheme(){const id=themeId(),[,bg,card,line,acc,end]=THEMES[id],b=document.body;for(const[k,v]of Object.entries({bg,card,line,acc,grad:`linear-gradient(120deg,${acc},${end})`}))b.style.setProperty('--'+k,v);b.style.background=bg;b.style.setProperty('--acc2',end);b.dataset.bg=bgId();b.classList.toggle('feest',id==='kerst');const[,img,size]=BGS[bgId()];b.style.setProperty('--pat',img);b.style.setProperty('--pats',size)}
+const ACCENTS=['#ff4d57','#ff9ed2','#ffb26b','#ffd97a','#b4ee7a','#8ff5d8','#7fd4ff','#c9a7ff','#ffffff','#bdbdbd','#ff2d95','#e040fb','#8b5cf6','#4f6bff','#22d3ee','#14b8a6','#22c55e','#a3e635','#facc15','#ff8a3d','#ff5e3a','#e11d48','#d2a679','#ffc1d9'];
+function accent(){const b=document.body,c=S.accent;for(const v of['--r1','--r2','--onk'])b.style.removeProperty(v);if(!ACCENTS.includes(c)||c===ACCENTS[0]||zohraOpen())return;
+const n=parseInt(c.slice(1),16),licht=.299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>140,end=`color-mix(in srgb,${c} 65%,#000)`,r2=licht?`color-mix(in srgb,${c} 85%,#000)`:end;
+for(const[k,v]of Object.entries({acc:c,acc2:end,grad:`linear-gradient(120deg,${c},${r2})`,r1:c,r2,onk:licht?'#111':'#fff'}))b.style.setProperty('--'+k,v)}
+const accentView=()=>`<div class="card"><h3 style="margin-bottom:10px">Kies je themakleur</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${ACCENTS.map((c,i)=>{const on=(S.accent||ACCENTS[0])===c;return`<button type="button" data-accent="${c}" aria-label="Themakleur ${i+1}" aria-pressed="${on}" style="width:40px;height:40px;min-height:0;padding:0;border-radius:50%;background:${c};border:3px solid ${on?'#fff':'transparent'};box-shadow:${on?'0 0 0 2px #000 inset':'none'}"></button>`}).join('')}</div></div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-accent]');if(!b)return;S.accent=b.dataset.accent;save();const y=scrollY;render();scrollTo(0,y)});
+function applyTheme(){const id=themeId(),[,bg,card,line,acc,end]=THEMES[id],b=document.body;for(const[k,v]of Object.entries({bg,card,line,acc,grad:`linear-gradient(120deg,${acc},${end})`}))b.style.setProperty('--'+k,v);b.style.background=bg;b.style.setProperty('--acc2',end);b.dataset.bg=bgId();b.classList.toggle('feest',id==='kerst');const[,img,size]=BGS[bgId()];b.style.setProperty('--pat',img);b.style.setProperty('--pats',size);accent()}
 const C=p=>`color-mix(in srgb,var(--acc) ${p}%,transparent)`;
 /* naam, patroon, tegelgrootte */
 const C2=p=>`color-mix(in srgb,var(--acc2) ${p}%,transparent)`;
@@ -213,7 +219,7 @@ return`<div class="card"><h3 style="margin-bottom:10px">Kies je kleuren</h3>${sw
 const seg=()=>`<div class="seg">${[['info','Gegevens'],['notes','Notities']].map(([k,l])=>`<button class="${sub===k?'on':''}" data-a="sub" data-v="${k}">${l}</button>`).join('')}</div>`;
 const hello=()=>`<div class="row" style="margin-top:8px">${avatar('sm')}<div class="grow"><div class="mut">Welkom!</div><h3>${esc(S.name)}</h3><div class="mut">Doel: ${esc(P().goal.toLowerCase())} · ${esc(P().level.toLowerCase())}</div></div></div>${P().level==='Beginner'&&S.log.length<6?'<div class="card mut" style="margin-top:10px">Tip voor beginners: start met een licht gewicht. Vijf dagen is veel, dus 2 à 3 trainingen per week is ook een prima begin.</div>':''}${overview()}`;
 const profileView=()=>`<h2>Profiel</h2>${seg()}<div style="height:10px"></div>${sub==='notes'?notesView():`<div class="card row">${avatar('')}<div class="grow"><label for="photo">Profielfoto kiezen</label><input id="photo" type="file" accept="image/*">${P().photo?'<button class="small" data-a="nophoto" style="margin-top:8px">Verwijder foto</button>':''}</div></div>
-<div class="card">${fields(ob)}<div id="err" class="mut" role="alert">${pmsg}</div><button class="pri" data-a="saveprof">Bewaar profiel</button></div>${calendar()}`}`;
+<div class="card">${fields(ob)}<div id="err" class="mut" role="alert">${pmsg}</div><button class="pri" data-a="saveprof">Bewaar profiel</button></div>${calendar()}${accentView()}`}`;
 function nutrition({w,h,age,gender,goal,days,level=P().level}){
 const bmr=10*w+6.25*h-5*age+(gender==='Man'?5:gender==='Vrouw'?-161:-78),use=bmr*(days>=5?1.55:days>=3?1.45:1.375);
 const adv=String(level).startsWith('Gev'),low=w/(h/100)**2<18.5,extra=goal==='Lean bulken'?Math.round(use*(adv?.05:.1)):goal==='Bulken'?Math.round(use*(adv?.1:.2)):goal==='Spieren opbouwen'?250:goal==='Sterker worden'?150:goal==='Afvallen / spier behouden'&&!low?-Math.min(500,Math.round(use*.2)):0;
@@ -377,7 +383,7 @@ const k=b.dataset.homekal;if(k==='dicht'){homeKal=false;render();return}homeKal=
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-homekal][role=button]')){e.preventDefault();e.target.click()}});
 function homeView(){const di=(new Date().getDay()+6)%7;let w,off=0;for(;off<7&&!w;off++)w=S.workouts.find(x=>x.id===S.plan[(di+off)%7]);off--;
 const done=S.log.filter(l=>l.d>=weekStart()).length,goal=S.plan.filter(Boolean).length||S.goals.week,vol=S.log.filter(l=>l.d>=ago(6)).reduce((t,l)=>t+(l.vol||0),0),kg=last('w');
-return`<div class="row" style="margin:14px 0">${avatar('sm')}<div class="grow"><div class="mut">Hallo ${esc(S.name)}</div><div style="display:flex;align-items:center;gap:8px"><h1 style="font-size:19px">${dayQuote()}</h1><svg viewBox="0 0 24 24" aria-hidden="true" style="width:34px;height:34px;flex:none;fill:none;stroke:#ff4d57;stroke-width:2.4;stroke-linecap:round;transform:rotate(-30deg)"><path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/></svg></div></div></div>
+return`<div class="row" style="margin:14px 0">${avatar('sm')}<div class="grow"><div class="mut">Hallo ${esc(S.name)}</div><div style="display:flex;align-items:center;gap:8px"><h1 style="font-size:19px">${dayQuote()}</h1><svg viewBox="0 0 24 24" aria-hidden="true" style="width:34px;height:34px;flex:none;fill:none;stroke:var(--acc);stroke-width:2.4;stroke-linecap:round;transform:rotate(-30deg)"><path d="M3 9v6M6.5 6v12M17.5 6v12M21 9v6M6.5 12h11"/></svg></div></div></div>
 ${weekStrip()}${homeKal?`<div id="homekal"><button class="small" data-homekal="dicht" style="margin-bottom:6px">✕ Kalender sluiten</button>${calendar()}</div>`:''}${level(done,goal)}${noteToday()}${creaBox()}
 ${session?`<div class="card resume"><h3>Training bezig: ${esc(session.name)}</h3><button class="pri" data-a="resume">Ga verder</button></div>`:''}
 <div class="tiles"><button class="tile" ${w?`data-a="start" data-v="${w.id}"`:'data-a="new"'}>${ring(done,Math.min(1,done/goal))}<span><b>${w?esc(w.name.replace(/^Dag \d+ · /,'')):'Nieuwe workout'}</b><span class="mut">${w?(off?DAYS[(di+off)%7]:'Vandaag')+' · start':'Maak er een'}</span></span></button>
@@ -761,10 +767,10 @@ body .splash{background:none;min-height:80vh;display:flex;flex-direction:column;
 body .splash .low{background:#0a0d08b3}
 </style>
 <style>
-body button.pri,body button.on:not(nav button),body nav button.on,body .plus,body #chatbtn,body .card.grad button[data-a=start],.week .now b,.week i.ok{background:linear-gradient(160deg,#d92d3a,#8e0f1a);color:#fff;border-color:transparent}
+body button.pri,body button.on:not(nav button),body nav button.on,body .plus,body #chatbtn,body .card.grad button[data-a=start],.week .now b,.week i.ok{background:linear-gradient(160deg,var(--r1,#d92d3a),var(--r2,#8e0f1a));color:var(--onk,#fff);border-color:transparent}
 .logo,body .splash h1,body #view h1{background:linear-gradient(180deg,#fff 20%,#ffffff55);-webkit-background-clip:text;background-clip:text;color:transparent}
-.logo,body .splash h1{background-image:linear-gradient(90deg,#ff4d57 35%,#ff4d5740)}
-body .bar i{background:linear-gradient(90deg,#ff4d5744,#ff4d57)}
+.logo,body .splash h1{background-image:linear-gradient(90deg,var(--acc) 35%,color-mix(in srgb,var(--acc) 25%,transparent))}
+body .bar i{background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 27%,transparent),var(--acc))}
 body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:150px;background:linear-gradient(transparent,#000d);pointer-events:none;z-index:3}
 </style>
 <style>body #chatbtn{display:none}body nav{gap:0;padding-left:4px;padding-right:4px}body nav button,body nav button.on{font-size:9px!important;min-width:0;letter-spacing:-.01em}</style>
@@ -775,7 +781,7 @@ body::before{content:"";position:fixed;left:0;right:0;bottom:0;height:150px;back
 body .card.win{border-color:#ffc84a}
 .badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;text-align:center;font-size:11px;line-height:1.3}
 .badges div{border:1px solid var(--line);border-radius:14px;padding:10px 4px;opacity:.45}
-.badges div.ok{opacity:1;border-color:#ff4d57}
+.badges div.ok{opacity:1;border-color:var(--acc)}
 .badges span{display:block;font-size:28px}
 body #feestje{position:fixed;inset:0;z-index:30;border:0;border-radius:0;background:#000e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;font-size:16px}
 #feestje span{font-size:96px}#feestje b{font-size:26px}#feestje small{color:#aaa;margin-top:16px}
@@ -785,10 +791,10 @@ body #snow{height:calc(34px + env(safe-area-inset-bottom,0px));opacity:.85}
 body .seg{flex-wrap:nowrap;gap:4px}body .seg button{padding:9px 2px;font-size:12px;min-width:0}
 body:has(.splash) div:has(> .logo){display:none}
 </style>
-<style>body .total,body .total *{color:#fff}body .total{background:linear-gradient(160deg,#c92835,#6d0b14);border-color:transparent}body .total .bar{background:#0006}body .total .bar i{background:#fff}</style>
+<style>body .total,body .total *{color:var(--onk,#fff)}body .total{background:linear-gradient(160deg,var(--r1,#c92835),var(--r2,#6d0b14));border-color:transparent}body .total .bar{background:#0006}body .total .bar i{background:var(--onk,#fff)}</style>
 <style>
-.db{width:22px;height:22px;vertical-align:-4px;fill:none;stroke:#ff4d57;stroke-width:2.4;stroke-linecap:round;transform:rotate(-30deg)}
-.nr{display:inline-block;min-width:24px;line-height:24px;text-align:center;border-radius:8px;background:#d92d3a;color:#fff;font-size:12px;margin-right:8px}
+.db{width:22px;height:22px;vertical-align:-4px;fill:none;stroke:var(--acc);stroke-width:2.4;stroke-linecap:round;transform:rotate(-30deg)}
+.nr{display:inline-block;min-width:24px;line-height:24px;text-align:center;border-radius:8px;background:var(--r1,#d92d3a);color:#fff;font-size:12px;margin-right:8px}
 details>summary{cursor:pointer}details .card{background:none!important;border:0;padding:10px 0 0;margin:0}
 #crea{position:fixed;inset:0;z-index:40;pointer-events:none;display:grid;place-items:center;background:#0009;animation:weg 1.8s forwards}
 #crea i{position:absolute;font-style:normal;font-size:28px;animation:knal 1.2s ease-out forwards}
@@ -800,7 +806,7 @@ details>summary{cursor:pointer}details .card{background:none!important;border:0;
 <style>#crea{animation:weg 5s forwards}#crea i{animation:knal .667s ease-out infinite}#crea b{animation:pop .1667s ease-in-out infinite alternate}@media (prefers-reduced-motion:reduce){#crea b{animation:none}}</style>
 <style>
 .vorige{margin:8px 0;padding:8px 12px;border-radius:12px;background:#0006;border:1px solid var(--line)}.vorige span{display:block;font-size:11px;color:#aaa}.vorige b{font-size:15px}
-.tip{margin:8px 0;padding:8px 12px;border-radius:12px;background:#ff4d5722;border:1px solid #ff4d57;font-size:13px}
+.tip{margin:8px 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 13%,transparent);border:1px solid var(--acc);font-size:13px}
 </style>
 <script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <style>body nav button{position:relative}nav .ongelezen{position:absolute;top:0;left:calc(50% + 4px);min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#e5202e;color:#fff;font:700 10px/17px system-ui,sans-serif;text-align:center}</style>
