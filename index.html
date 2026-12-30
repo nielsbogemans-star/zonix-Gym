@@ -266,7 +266,7 @@ const seg=()=>`<div class="seg">${[['info','Gegevens'],['notes','Notities']].map
 const hello=()=>`<div class="row" style="margin-top:8px">${avatar('sm')}<div class="grow"><div class="mut">Welkom!</div><h3>${esc(S.name)}</h3><div class="mut">${esc(P().level)}</div></div></div>${P().level==='Beginner'&&S.log.length<6?'<div class="card mut" style="margin-top:10px">Tip voor beginners: start met een licht gewicht. Vijf dagen is veel, dus 2 à 3 trainingen per week is ook een prima begin.</div>':''}${overview()}`;
 const profileView=()=>`<h2>Profiel</h2>${seg()}<div style="height:10px"></div>${sub==='notes'?notesView():`<div class="card row">${avatar('')}<div class="grow"><label for="photo">Profielfoto kiezen</label><input id="photo" type="file" accept="image/*">${P().photo?'<button class="small" data-a="nophoto" style="margin-top:8px">Verwijder foto</button>':''}</div></div>
 ${checkup()}
-<div class="card">${fields(ob)}<div id="err" class="mut" role="alert">${pmsg}</div><button class="pri" data-a="saveprof">Bewaar profiel</button></div>${calendar()}${accentView()}`}`;
+<div class="card">${fields(ob)}<div id="err" class="mut" role="alert">${pmsg}</div><button class="pri" data-a="saveprof">Bewaar profiel</button></div>${calendar()}${window.accountView?accountView():''}${accentView()}`}`;
 function nutrition({w,h,age,gender,goal,days,level=P().level}){
 const bmr=10*w+6.25*h-5*age+(gender==='Man'?5:gender==='Vrouw'?-161:-78),use=bmr*(days>=5?1.55:days>=3?1.45:1.375);
 const adv=String(level).startsWith('Gev'),low=w/(h/100)**2<18.5,extra=goal==='Lean bulken'?Math.round(use*(adv?.05:.1)):goal==='Bulken'?Math.round(use*(adv?.1:.2)):goal==='Spieren opbouwen'?250:goal==='Sterker worden'?150:goal==='Afvallen / spier behouden'&&!low?-Math.min(500,Math.round(use*.2)):0;
@@ -925,4 +925,53 @@ new MutationObserver(()=>{if(!chat.hidden){aantal=0;teken()}tel()}).observe(chat
 document.addEventListener('visibilitychange',tel);setInterval(tel,10000);tel()})();
 </script>
 <style>#flits{position:fixed;inset:0;z-index:60;background:#03040ceb;animation:flitsweg 3.6s forwards}#flits canvas{position:absolute;inset:0;width:100%;height:100%}#flits b{position:absolute;left:0;right:0;bottom:22%;text-align:center;color:#fff;font-size:30px;text-shadow:0 0 16px #8fa8ff,0 2px 4px #000;opacity:0;animation:binnen .4s .7s forwards}@keyframes flitsweg{0%,85%{opacity:1}100%{opacity:0}}@keyframes binnen{to{opacity:1}}</style>
+<script>
+/* Zonix account + online back-up (Supabase Auth) */
+(()=>{const A='zonix-auth',L='zonix-sync';
+const lees=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},zet=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v))}catch(e){}};
+let auth=lees(A),bezig=null,status='Nog niet bewaard';
+const req=async(pad,o={},token)=>{const r=await fetch(CHAT_URL+pad,{...o,headers:{apikey:CHAT_KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...o.headers}}),j=await r.json().catch(()=>null);if(!r.ok){const f=new Error(j?.error_description||j?.msg||j?.message||'Fout '+r.status);f.status=r.status;throw f}return j};
+const bewaarAuth=j=>{auth={token:j.access_token,refresh:j.refresh_token,tot:Date.now()+(j.expires_in-60)*1000,uid:j.user.id,email:j.user.email};zet(A,auth)};
+async function token(){if(Date.now()<auth.tot)return auth.token;
+try{bewaarAuth(await req('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:auth.refresh})}))}catch(e){if(e.status===400||e.status===401){auth=null;zet(A,null);toonLogin('Log opnieuw in.')}throw e}return auth.token}
+const nu=()=>JSON.stringify(S);
+const vers=()=>!S.profile?.done&&!(S.log||[]).length;
+const meld=t=>{status=t;const e=document.getElementById('syncstatus');if(e)e.textContent=t};
+const tabel='/rest/v1/zonix_backup';
+function neem(rij){zet('zonix-reserve',nu());const d=JSON.stringify(rij.data);zet('ijzerclub',d);zet(L,{uid:auth.uid,at:rij.updated_at,data:d});zet('zonix-open',null);zet('zonix-dirty',null);location.reload()}
+async function stuur(t,rij){const data=nu(),body=JSON.stringify({user_id:auth.uid,data:JSON.parse(data),updated_at:new Date().toISOString()});
+const res=await req(tabel+(rij?'?user_id=eq.'+auth.uid+'&updated_at=eq.'+encodeURIComponent(rij.updated_at):''),{method:rij?'PATCH':'POST',body,headers:{Prefer:'return=representation'}},t);
+if(!res?.length)throw new Error('Ondertussen elders gewijzigd');zet(L,{uid:auth.uid,at:res[0].updated_at,data});meld('Online bewaard')}
+async function doe(){if(!auth)return false;try{const t=await token(),rij=(await req(tabel+'?select=data,updated_at&user_id=eq.'+auth.uid,{},t))[0],l=lees(L);
+const ander=l&&l.uid!==auth.uid;
+if(ander){zet('zonix-reserve',nu());if(rij){neem(rij);return false}zet('ijzerclub',null);zet(L,null);location.reload();return false}
+if(!rij){await stuur(t);return true}
+const zelfde=l&&l.at===rij.updated_at,gewijzigd=!l||l.data!==nu();
+if(zelfde){if(gewijzigd)await stuur(t,rij);else meld('Online bewaard');return true}
+if(session||draft){meld('Wordt bewaard na je training');return false}
+if((!l&&vers())||(l&&!gewijzigd)){neem(rij);return false}
+if(confirm('Er staan andere gegevens in je account ('+new Date(rij.updated_at).toLocaleString('nl-BE')+').\n\nOK = gegevens uit je account gebruiken\nAnnuleren = gegevens van dit toestel bewaren')){neem(rij);return false}
+await stuur(t,rij);return true}catch(e){meld('Niet online bewaard: '+e.message);return false}}
+const sync=()=>bezig||(bezig=doe().finally(()=>bezig=null));
+const stijl='width:100%;box-sizing:border-box;margin-top:10px';
+function toonLogin(boodschap=''){if(document.getElementById('login'))return;const d=document.createElement('div');d.id='login';
+d.style.cssText='position:fixed;inset:0;z-index:100000;background:#0b0b0c;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px';
+d.innerHTML=`<div class="card" style="width:100%;max-width:360px"><h2 style="margin-top:0">Welkom bij Zonix</h2><label for="lmail">E-mail</label><input id="lmail" type="email" autocomplete="username" autocapitalize="off" style="${stijl}"><label for="lpw" style="display:block;margin-top:10px">Wachtwoord (minstens 6 tekens)</label><input id="lpw" type="password" autocomplete="current-password" style="${stijl}"><div id="lerr" class="mut" role="alert" style="margin-top:10px"></div><button class="pri" id="lin" style="${stijl}">Inloggen</button><button class="small" id="lnieuw" style="${stijl}">Account aanmaken</button></div>`;
+document.body.append(d);const g=id=>d.querySelector('#'+id);g('lerr').textContent=boodschap;
+const ga=async nieuw=>{const email=g('lmail').value.trim(),password=g('lpw').value;if(!email||password.length<6){g('lerr').textContent='Vul je e-mail en een wachtwoord van minstens 6 tekens in.';return}
+g('lerr').textContent='Even wachten…';g('lin').disabled=g('lnieuw').disabled=true;
+try{const j=await req(nieuw?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});
+if(!j.access_token){g('lerr').textContent='Bevestig eerst je e-mail en log daarna in.'}else{bewaarAuth(j);d.remove();await sync();if(P().done)render()}}
+catch(e){g('lerr').textContent=/invalid login/i.test(e.message)?'E-mail of wachtwoord klopt niet.':/already registered/i.test(e.message)?'Dit e-mailadres heeft al een account.':'Mislukt: '+e.message}
+g('lin').disabled=g('lnieuw').disabled=false};
+g('lin').onclick=()=>ga(false);g('lnieuw').onclick=()=>ga(true);g('lpw').onkeydown=e=>{if(e.key==='Enter')ga(false)}}
+window.accountView=()=>auth?`<div class="card"><h3>Mijn account</h3><div class="mut">${esc(auth.email)}</div><div class="mut" id="syncstatus">${esc(status)}</div><button class="small" id="uitlog" style="margin-top:8px">Uitloggen</button></div>`:'';
+document.addEventListener('click',async e=>{if(!e.target.closest('#uitlog'))return;
+if(!await sync()){alert('Uitloggen kan pas als je gegevens online bewaard zijn. Controleer je internet en rond je training af.');return}
+for(const k of[A,L,'ijzerclub','zonix-open','zonix-dirty','zonix-reserve'])zet(k,null);location.reload()});
+if(auth){sync()}else toonLogin();
+setInterval(()=>{const l=lees(L);if(auth&&(!l||l.data!==nu()))sync()},5000);
+document.addEventListener('visibilitychange',()=>{if(auth)sync()});
+})();
+</script>
 </body></html>
