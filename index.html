@@ -520,7 +520,7 @@ document.addEventListener('input',ev=>{const t=ev.target,e=t.dataset.oefnote;if(
 const STANG=['incbb','incsmith','ohsmith','bench','squat','dead'],SCHIJVEN=[20,15,10,5,2.5,1.25];
 const stangKg=e=>S.stang?.[e]??11.3;
 const kgNL=n=>n.toLocaleString('nl-BE');
-function perKant(kg,stang){if(kg<stang-.625)return'lichter dan de stang';const doel=Math.max(0,Math.round((kg-stang)/2/1.25)*1.25),totaal=Math.round((stang+2*doel)*10)/10,uit=[];let rest=doel;for(const p of SCHIJVEN)while(rest>=p-1e-9){uit.push(p);rest-=p}
+function perKant(kg,stang){if(kg<stang-.625)return'lichter dan de stang';if(kg>600)return'controleer het gewicht';const doel=Math.max(0,Math.round((kg-stang)/2/1.25)*1.25),totaal=Math.round((stang+2*doel)*10)/10,uit=[];let rest=doel;for(const p of SCHIJVEN)while(rest>=p-1e-9){uit.push(p);rest-=p}
 return(uit.length?uit.map(kgNL).join(' + ')+' per kant':'alleen de stang')+(Math.abs(totaal-kg)>.05?` (samen ${kgNL(totaal)} kg)`:'')}
 function hulpTekst(i){const werk=[...new Set(i.sets.filter(s=>!s.u).map(s=>num(s.w)).filter(Boolean))];if(!werk.length)return'';const regels=[],bar=STANG.includes(i.e);
 if(i.sets.some(s=>s.u)){let w=Math.round(werk[0]*.5/2.5)*2.5;if(bar)w=Math.max(w,stangKg(i.e));if(w&&w<=werk[0])regels.push(`Opwarmset: ongeveer <b>${kgNL(w)} kg</b>${bar?' · '+perKant(w,stangKg(i.e)):''}`)}
@@ -531,6 +531,13 @@ document.addEventListener('input',ev=>{const t=ev.target,e=t.dataset.stang;if(!s
 if(e!==undefined){const v=t.value.trim().replace(',','.');if(!/^\d+(\.\d+)?$/.test(v))return;S.stang={...S.stang,[e]:Number(v)};save()}else if(t.dataset.s!=='w')return;
 /* pas na de andere invoerverwerking, anders is het gewicht nog het oude */
 setTimeout(()=>session?.items.forEach((i,n)=>{const d=document.querySelector(`[data-hulp="${n}"]`);if(d)d.innerHTML=hulpTekst(i)}))});
+/* Mike: gouden pop-up bij de start van een workout */
+function goud(){document.getElementById('goud')?.remove();
+const halter='<svg viewBox="0 0 120 60" aria-hidden="true"><rect x="28" y="26" width="64" height="8" rx="4" fill="#d9d9de"/><g fill="#f5c518" stroke="#8a6a00" stroke-width="2"><rect x="4" y="16" width="10" height="28" rx="4"/><rect x="15" y="6" width="16" height="48" rx="5"/><rect x="89" y="6" width="16" height="48" rx="5"/><rect x="106" y="16" width="10" height="28" rx="4"/></g></svg>';
+const regen=Array.from({length:18},(_,n)=>`<i style="left:${(n*37)%97}%;animation-delay:${(n%9)*.17}s;font-size:${16+n%4*6}px">${['⭐','🏆','💪','✨','🥇'][n%5]}</i>`).join('');
+const o=document.createElement('button');o.id='goud';o.type='button';o.setAttribute('aria-label','We gaan voor goud. Tik om te sluiten');
+o.innerHTML=`<span class="g-regen" aria-hidden="true">${regen}</span><span class="g-halter groot">${halter}</span><b>WE GAAN<br>VOOR GOUD!!!</b><span class="g-rij"><span class="g-halter">${halter}</span><span class="g-medaille" aria-hidden="true">🥇</span><span class="g-halter">${halter}</span></span><small>Tik om te starten</small>`;
+o.onclick=()=>o.remove();document.body.append(o);navigator.vibrate?.([80,60,200]);setTimeout(()=>o.remove(),4000)}
 function results(){const sign={g:'▲',y:'=',r:'▼','':''};
 return`<h2>Mijn resultaten</h2>${trophies()}${legend}<div class="mut" style="margin-bottom:10px">Elke set wordt vergeleken met dezelfde set van de vorige keer op dezelfde trainingsdag. Meer gewicht is groen. Minder gewicht, of minder herhalingen met hetzelfde gewicht, kleurt rood.</div>`+(S.log.map((l,i)=>{const before=S.log.slice(0,i);
 return`<div class="card"><div class="row between"><h3>${new Date(l.d+'T12:00').toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h3><div class="row">${bewerk===logSleutel(l,i)?'':`<button class="small" data-a="logedit" data-v="${esc(logSleutel(l,i))}">Aanpassen</button>`}<button class="small" data-a="dellog" data-v="${i}">Verwijder</button></div></div><div class="mut">${esc(l.name)} · ${l.min} min · ${l.vol} kg volume</div>
@@ -726,7 +733,7 @@ if(a==='weighgo'){tab='res';lsub='lichaam';render();scrollTo(0,0);return}
 if(a==='weigh'){const w=num($('#pw').value);if(w<25||w>350){$('#err').textContent='Vul je gewicht in kilogram in, bv. 72,5.';return}let r=S.body.find(x=>x.d===today());if(!r){r={d:today(),w:0,m:0};S.body.push(r)}r.w=w;save()}
 if(a==='delbody'){if(b.textContent!=='Zeker?'){b.textContent='Zeker?';return}const r=S.body.find(x=>x.d===v);if(r){r.w=0;if(!r.m)S.body=S.body.filter(x=>x!==r)}save()}
 if(a==='resume'){bezig='';inSession=true;tab='wo';}
-if(a==='start'){const kies=S.workouts.find(x=>x.id===v);if(!session&&kies&&kies.items.length){if(ik()==='zohra'&&vanMap(v))succes(true)}if(!session&&kies&&!kies.items.length){draft=JSON.parse(JSON.stringify(kies));tab='wo';render();scrollTo(0,0);return}
+if(a==='start'){const kies=S.workouts.find(x=>x.id===v);if(!session&&kies&&kies.items.length){if(ik()==='zohra'&&vanMap(v))succes(true);if(ik()==='mike')goud()}if(!session&&kies&&!kies.items.length){draft=JSON.parse(JSON.stringify(kies));tab='wo';render();scrollTo(0,0);return}
 bezig=session&&session.id!==v?'Je hebt nog een training bezig. Rond die eerst af of annuleer ze, dan kun je een andere starten.':'';inSession=true;if(!session){const w=S.workouts.find(x=>x.id===v);session={id:w.id,name:w.name,rest:w.rest,t:Date.now(),items:w.items.map(i=>{const p=overload(w,i);return{e:i.e,tip:p.tip,rest:restFor(w,i.e),goal:i.range||eigenBereik(w,i)?`${eigenBereik(w,i)?i.s+' × ':''}${[...new Set(bereik(i,w))].join('–')} herhalingen`:'',sets:[...Array.from({length:i.u||0},(_,k)=>({w:i.uw||0,r:startR(w,i),done:false,u:true,n:k+1})),...Array.from({length:i.s},(_,k)=>({w:i.w,r:startR(w,i),done:false,n:k+1}))].flatMap(x=>ex(i.e).side?[{...x,side:'L'},{...x,side:'R'}]:[x]).map(x=>x.u?x:{...x,...p.sets[(x.side||'')+x.n]})}})}}tab='wo';draft=null;keep();render();scrollTo(0,0);return}
 if(a==='set'){const[n,m]=v.split('-'),s=session.items[n].sets[m];s.done=!s.done;if(s.done)hervat();if(s.done&&s.side!=='L'){tSet=n+'-'+m;startTimer(session.items[n].rest||session.rest)}else if(!s.done&&tSet===n+'-'+m){tSet='';stopTimer()}}
 if(a==='stop'){if(b.textContent!=='Zeker? Tik nog eens'){b.textContent='Zeker? Tik nog eens';return}session=null;inSession=false;stopTimer()}
@@ -1029,4 +1036,26 @@ document.addEventListener('visibilitychange',()=>{if(auth)sync()});
 @keyframes k-knip{0%,86%,100%{transform:scaleY(1)}92%{transform:scaleY(.08)}}@keyframes k-oor{0%,80%,100%{transform:rotate(0)}88%{transform:rotate(-9deg)}}@keyframes k-adem{to{transform:scale(1.025,1.015)}}
 @keyframes k-hart{15%{opacity:1}100%{opacity:0;transform:translateY(-75vh) rotate(18deg)}}
 @media (prefers-reduced-motion:reduce){#bbi svg *{animation:none!important}#bbi i{display:none}}</style>
+<style>/* wazig effect uit: te zwaar voor telefoons, balk bleef hangen */
+body .card,body .card:not(.total),body .stat,body nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.typt nav,body.typt #timer{visibility:hidden}</style>
+<script>/* balk verbergen tijdens het typen en daarna weer goed zetten */
+(()=>{if(!window.matchMedia?.('(pointer:coarse)').matches)return;
+const veld=e=>!!e&&(e.tagName==='TEXTAREA'||e.tagName==='INPUT'&&!['checkbox','radio','file','button','submit','range','color'].includes(e.type));
+const kijk=()=>{const was=document.body.classList.contains('typt'),nu=veld(document.activeElement);document.body.classList.toggle('typt',nu);if(was&&!nu){const x=scrollX,y=scrollY;scrollTo(x,y>0?y-1:1);scrollTo(x,y)}};
+for(const t of['focusin','focusout','click','touchend'])document.addEventListener(t,()=>setTimeout(kijk,150),true)})();</script>
+<style>body #goud{position:fixed;inset:0;z-index:55;width:100%;border:0;border-radius:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;background:radial-gradient(circle at 50% 45%,#5a4300f7,#0b0900fa 72%);color:#fff;animation:g-in .25s ease-out}
+#goud b{font:italic 800 clamp(40px,13vw,66px)/1.02 var(--disp);color:#ffd84a;text-shadow:0 3px 0 #8a6a00,0 0 24px #f5c51888;animation:g-knal .6s .15s cubic-bezier(.2,1.8,.4,1) both}
+#goud .g-halter{display:block;width:96px}#goud .g-halter svg{display:block;width:100%}
+#goud .g-halter.groot{width:220px;animation:g-til .8s ease-in-out infinite alternate}
+#goud .g-rij{display:flex;align-items:center;gap:16px}#goud .g-rij .g-halter{animation:g-wieg .5s ease-in-out infinite alternate}
+#goud .g-rij .g-halter:last-child{animation-direction:alternate-reverse}
+#goud .g-medaille{font-size:54px;animation:g-knal .7s .4s cubic-bezier(.2,1.8,.4,1) both}
+#goud small{font-size:14px;color:#e8dcae}
+#goud .g-regen{position:absolute;inset:0;pointer-events:none}#goud .g-regen i{position:absolute;top:-40px;font-style:normal;animation:g-val 2.4s linear infinite;opacity:0}
+@keyframes g-in{from{opacity:0}}@keyframes g-knal{from{transform:scale(.2);opacity:0}}
+@keyframes g-til{from{transform:translateY(14px) rotate(-7deg)}to{transform:translateY(-14px) rotate(7deg)}}
+@keyframes g-wieg{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+@keyframes g-val{10%{opacity:1}100%{opacity:.8;transform:translateY(105vh) rotate(260deg)}}
+@media(prefers-reduced-motion:reduce){#goud,#goud *{animation:none!important}#goud .g-regen{display:none}}</style>
 </body></html>
