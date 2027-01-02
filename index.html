@@ -186,7 +186,21 @@ for(const t of session.items){if(t.e==='pullover'){t.e='latrow';t.tip='';const o
 const i=w.items.find(x=>x.e===t.e);if(i&&eigenBereik(w,i))t.goal=`${i.s} × ${[...new Set(bereik(i,w))].join('–')} herhalingen`}
 if(JSON.stringify(session.items)!==voor)keep()}
 function hipZohra(){let n=0;for(const w of S.workouts)if(ik()==='zohra'||/^z[1-5]$/.test(w.id))for(const i of w.items)if(i.e==='hipthrust'&&i.s!==3){i.s=3;n++}if(n)save()}
-function pasPlanAan(){addZohra(S);eenmalig();mikeExtra();latRow();hipZohra();werkSessieBij();if(S.plan.every(id=>!id||magZien(id)))return;const oud=S.plan.join(),vol=S.plan.filter(Boolean),vervang=Object.values(STANDAARD).some(x=>x.join()===oud)||!vol.some(magZien);
+/* Niels en Zohra, upper body: Single-Arm Lat Row wordt Preacher curl, zoals op hun pull-dag */
+function preacher5(){let n=0;
+if(!S.preacher5)for(const[up,pull]of[['d5','d2'],['z5','z2']]){const w=S.workouts.find(x=>x.id===up),k=w?w.items.findIndex(i=>i.e==='latrow'):-1;if(k<0)continue;
+const bron=S.workouts.find(x=>x.id===pull)?.items.find(i=>i.e==='preacher')||{e:'preacher',s:3,r:10,w:0,u:1};
+w.items.some(i=>i.e==='preacher')?w.items.splice(k,1):w.items.splice(k,1,{...bron});n++}
+if(n){S.preacher5=true;save()}
+/* ook de training die nu bezig is; afgevinkte lat row sets blijven bewaard */
+const w=session&&/^[dz]5$/.test(session.id)&&S.workouts.find(x=>x.id===session.id),i=w&&w.items.find(x=>x.e==='preacher'),k=i?session.items.findIndex(t=>t.e==='latrow'):-1;
+if(k<0||w.items.some(x=>x.e==='latrow'))return;
+const oud=session.items[k],klaar=oud.sets.some(s=>s.done),al=session.items.some(t=>t.e==='preacher'),r=startR(w,i);
+const maak=(aantal,kg,u)=>Array.from({length:aantal},(_,m)=>({w:kg,r,done:false,...(u?{u:true}:{}),n:m+1}));
+const nieuw={e:'preacher',tip:'',rest:restFor(w,'preacher'),goal:`${i.s} × ${[...new Set(bereik(i,w))].join('–')} herhalingen`,sets:[...maak(i.u||0,i.uw||0,true),...maak(i.s,i.w||0)]};
+if(klaar){oud.sets=oud.sets.filter(s=>s.done);if(!al)session.items.splice(k+1,0,nieuw)}else al?session.items.splice(k,1):session.items.splice(k,1,nieuw);
+tSet='';keep()}
+function pasPlanAan(){addZohra(S);eenmalig();mikeExtra();latRow();preacher5();hipZohra();werkSessieBij();if(S.plan.every(id=>!id||magZien(id)))return;const oud=S.plan.join(),vol=S.plan.filter(Boolean),vervang=Object.values(STANDAARD).some(x=>x.join()===oud)||!vol.some(magZien);
 S.plan=vervang&&mijnPlan()?[...mijnPlan()]:S.plan.map(id=>id&&magZien(id)?id:'');base.set('veld|plan',JSON.stringify(S.plan));try{localStorage.setItem('ijzerclub',JSON.stringify(S))}catch(e){}}
 const YARO=[{"id":"y1","name":"Yaro · Push","rest":120,"items":[{"e":"incdb45","s":2,"r":6,"w":0,"u":0,"range":"6–10","rir":"2/1"},{"e":"pecdeck","s":3,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1/0"},{"e":"preacherm","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"platechest","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/0"},{"e":"shpm","s":2,"r":6,"w":0,"u":0,"range":"6–10","rir":"2/0"},{"e":"sidelying","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"inccurl","s":2,"r":10,"w":0,"u":0,"range":"10–15","rir":"2/1"},{"e":"kneelcrunch","s":3,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1/1"}]},{"id":"y2","name":"Yaro · Pull","rest":120,"items":[{"e":"ropesapd","s":3,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1/0"},{"e":"csrow","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"ohlat","s":2,"r":6,"w":0,"u":0,"range":"6–12","rir":"2/1"},{"e":"hilorow","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"saoh","s":2,"r":10,"w":0,"u":0,"range":"10–12","rir":"2/1"},{"e":"rope","s":2,"r":10,"w":0,"u":0,"range":"10–12","rir":"2/0"},{"e":"revcurl","s":2,"r":10,"w":0,"u":0,"range":"10–12","rir":"2/0"},{"e":"rearm","s":2,"r":10,"w":0,"u":0,"range":"10–12","rir":"2/1"},{"e":"jm","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/0"}]},{"id":"y3","name":"Yaro · Legs","rest":120,"items":[{"e":"legext","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"rdl","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"legcurlz","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"press","s":2,"r":8,"w":0,"u":0,"range":"8–12","rir":"2/1"},{"e":"calf","s":2,"r":10,"w":0,"u":0,"range":"10–15","rir":"2/1"},{"e":"abduct","s":2,"r":10,"w":0,"u":0,"range":"10–15","rir":"2/1"},{"e":"cablecrunch","s":2,"r":10,"w":0,"u":0,"range":"10–15","rir":"2/1"}]}];
 const mikeSplit=()=>[mk('m1','Mike · Push',120,'incbb:3:8:1 cablefly:3:12:1 flatdb:3:8 rope:3:12 vbar:2:12 ohv:3:12 cablat:3:15'),mk('m2','Mike · Pull',120,'latsm:3:8:1 rowv:3:8:1 pullover:3:12 sapreacher:3:10:1 hamrope:3:12 btb:3:12'),mk('m3','Mike · Legs',120,'legext:3:12:1 hack:3:8:1 calf:3:15')];
@@ -306,7 +320,7 @@ try{const ruw=localStorage.getItem('ijzerclub'),l=JSON.parse(ruw);if(l&&l.goals)
 let chain=Promise.resolve(),saveNr=0;
 function loadCustom(){for(const o of S.custom||[])if(!ex(o.id))EX.push(o);for(const w of S.workouts||[])for(const i of w.items||[])if(!ex(i.e))EX.push({id:i.e,name:i.e,side:false})}
 /* per onderdeel bijhouden wat op dit toestel veranderde, zodat alleen dat de accountgegevens overschrijft */
-const LIJSTEN={log:'id',workouts:'id',notes:'id',body:'d',custom:'id'},VELDEN=['checkup','accent','dagnotes','oefnotes','stang','plan','goals','profile','name','adj','adjGoal','adjDate','theme','bg','rankKg','sent','uid','shared','vast','basis','smith','milan','mikex','raises','vbar3'];
+const LIJSTEN={log:'id',workouts:'id',notes:'id',body:'d',custom:'id'},VELDEN=['checkup','accent','dagnotes','oefnotes','stang','plan','goals','profile','name','adj','adjGoal','adjDate','theme','bg','rankKg','sent','uid','shared','vast','basis','smith','milan','mikex','raises','vbar3','preacher5'];
 function plat(s){const m=new Map();for(const[n,k]of Object.entries(LIJSTEN))for(const x of s[n]||[])m.set(n+'|'+(x[k]??JSON.stringify(x)),JSON.stringify(x));
 for(const[d,v]of Object.entries(s.food||{}))m.set('food|'+d,JSON.stringify(v));for(const d of s.creatine||[])m.set('creatine|'+d,'1');
 for(const v of VELDEN)if(s[v]!==undefined&&s[v]!==''&&!(v==='profile'&&!s[v].done))m.set('veld|'+v,JSON.stringify(s[v]));
