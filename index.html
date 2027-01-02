@@ -523,6 +523,10 @@ const kgNL=n=>n.toLocaleString('nl-BE');
 function perKant(kg,stang){if(kg<stang-.625)return'lichter dan de stang';if(kg>600)return'controleer het gewicht';const doel=Math.max(0,Math.round((kg-stang)/2/1.25)*1.25),totaal=Math.round((stang+2*doel)*10)/10,uit=[];let rest=doel;for(const p of SCHIJVEN)while(rest>=p-1e-9){uit.push(p);rest-=p}
 return(uit.length?uit.map(kgNL).join(' + ')+' per kant':'alleen de stang')+(Math.abs(totaal-kg)>.05?` (samen ${kgNL(totaal)} kg)`:'')}
 function hulpTekst(i){const werk=[...new Set(i.sets.filter(s=>!s.u).map(s=>num(s.w)).filter(Boolean))];if(!werk.length)return'';const regels=[],bar=STANG.includes(i.e);
+/* Smith machine: in het kg-veld staan alleen de schijven, hier komt de stang erbij */
+if(['incsmith','ohsmith'].includes(i.e)){const st=stangKg(i.e),som=p=>Math.round((p+st)*100)/100,regel=p=>`<b>${kgNL(som(p))} kg</b>: ${perKant(som(p),st)}`;
+if(i.sets.some(s=>s.u)){const p=Math.max(0,Math.round((som(werk[0])*.5-st)/2.5)*2.5);regels.push('Opwarmset: '+regel(p)+` (vul ${kgNL(p)} in)`)}
+for(const w of werk)regels.push(regel(w));return`<div class="mut" style="margin:8px 0">${regels.join('<br>')}</div>`}
 if(i.sets.some(s=>s.u)){let w=Math.round(werk[0]*.5/2.5)*2.5;if(bar)w=Math.max(w,stangKg(i.e));if(w&&w<=werk[0])regels.push(`Opwarmset: ongeveer <b>${kgNL(w)} kg</b>${bar?' · '+perKant(w,stangKg(i.e)):''}`)}
 if(bar)for(const w of werk)regels.push(`<b>${kgNL(w)} kg</b>: ${perKant(w,stangKg(i.e))}`);
 return regels.length?`<div class="mut" style="margin:8px 0">${regels.join('<br>')}</div>`:''}
@@ -1101,16 +1105,4 @@ for(const t of['focusin','focusout','click','touchend'])document.addEventListene
 @keyframes v-ring{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(2.6)}}
 @keyframes v-meter{from{transform:scaleX(0)}}@keyframes v-pop{from{opacity:0;transform:scale(.3)}}
 @media(prefers-reduced-motion:reduce){#vuur *{animation:none!important}#vuur .schep,#vuur .korrel,#vuur .bubbel,#vuur .ring,#vuur .schicht{display:none}#vuur .teken{opacity:1}}</style>
-<script>
-/* Smith machine: je typt alleen de schijven, de stang wordt erbij opgeteld */
-(()=>{const SMITH=['incsmith','ohsmith'];
-const tel=t=>{if(!t?.dataset?.typed)return;delete t.dataset.typed;const i=session?.items[t.dataset.n];if(!i||!SMITH.includes(i.e))return;
-const v=t.value.trim().replace(',','.');if(!/^\d+(\.\d+)?$/.test(v)||!Number(v))return;
-t.value=String(Math.round((Number(v)+stangKg(i.e))*100)/100);
-t.dispatchEvent(new Event('input',{bubbles:true}));delete t.dataset.typed};
-addEventListener('input',e=>{if(e.isTrusted&&e.target.dataset?.s==='w')e.target.dataset.typed='1'});
-addEventListener('change',e=>tel(e.target));
-/* ook als je meteen op een knop tikt terwijl het veld nog open is */
-addEventListener('click',()=>document.querySelectorAll('input[data-typed]').forEach(tel),true)})();
-</script>
 </body></html>
